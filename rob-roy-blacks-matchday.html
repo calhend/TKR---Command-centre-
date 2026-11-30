@@ -420,8 +420,21 @@
       opts: ['roo','harris','jack','theo'], tip: 'Show to feet or bring supporting players into play.',
       withBall: 'Stay high.', without: 'Lead the press.', lose: 'Help prevent an easy pass back or across.' }
   };
+  // The two keepers share the goalkeeper brief and the keeper spot on the pitch.
+  ['innis', 'chrissy'].forEach(function (id) {
+    var g = P.gk, c = {};
+    for (var k in g) c[k] = g[k];
+    c.name = id === 'innis' ? 'Innis' : 'Chrissy'; c.alias = 'gk'; c.group = 'Goalkeepers';
+    P[id] = c;
+  });
+  // Squad players with no position or job set yet. Nothing here is invented: the coaches confirm roles.
+  ['joshua', 'zak', 'charlie'].forEach(function (id) {
+    P[id] = { name: id.charAt(0).toUpperCase() + id.slice(1), pos: 'Squad player', group: 'Squad', squad: true,
+      role: 'Your position and job will be confirmed by the coaches. Until then, work to the team principles below.' };
+  });
   var ORDER = ['gk','tej','olly','finlay','roo','harris','jack','theo','cole'];
-  var GROUPS = ['Goalkeeper','Defence','Midfield','Attack'];
+  var BTN_ORDER = ['innis','chrissy','tej','olly','finlay','roo','harris','jack','theo','cole','joshua','zak','charlie'];
+  var GROUPS = ['Goalkeepers','Defence','Midfield','Attack','Squad'];
   var TRIANGLES = [
     { label: 'Left',     ids: ['tej','roo','harris'] },
     { label: 'Right',    ids: ['finlay','theo','jack'] },
@@ -452,7 +465,7 @@
     var wrap = document.createElement('div'); wrap.className = 'group';
     var l = document.createElement('div'); l.className = 'label'; l.textContent = g; wrap.appendChild(l);
     var row = document.createElement('div'); row.className = 'btns';
-    ORDER.filter(function (id) { return P[id].group === g; }).forEach(function (id) {
+    BTN_ORDER.filter(function (id) { return P[id].group === g; }).forEach(function (id) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'name-btn'; b.id = 'btn-' + id; b.textContent = P[id].name;
       b.setAttribute('aria-pressed', 'false');
@@ -488,7 +501,7 @@
 
     var arrows = el('g', {}, pitchEl);
     var sel = current && P[current];
-    if (sel) {
+    if (sel && sel.opts) {
       sel.opts.forEach(function (oid) {
         var o = P[oid];
         var dx = o.x - sel.x, dy = o.y - sel.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -499,8 +512,8 @@
     }
     ORDER.forEach(function (id) {
       var p = P[id];
-      var isSel = id === current;
-      var isOpt = sel && sel.opts.indexOf(id) !== -1;
+      var isSel = sel && id === (sel.alias || current);
+      var isOpt = sel && sel.opts && sel.opts.indexOf(id) !== -1;
       var g = el('g', { 'class': 'dot', tabindex: '0', role: 'button', 'aria-label': p.name + ', ' + p.pos }, pitchEl);
       el('circle', { cx: p.x, cy: p.y, r: 3.6, fill: isSel ? '#f5c84b' : '#14171c', stroke: isOpt ? '#f5c84b' : '#ffffff', 'stroke-width': isOpt ? 1 : 0.7 }, g);
       var w = Math.max(11, p.name.length * 2.6 + 4);
@@ -529,17 +542,23 @@
       return;
     }
     var p = P[current];
-    var tris = TRIANGLES.filter(function (t) { return t.ids.indexOf(current) !== -1; });
-    var pats = PATTERNS.filter(function (t) { return t.seq.indexOf(current) !== -1 || t.extra.indexOf(current) !== -1; });
+    var eff = p.alias || current;
+    var tris = p.squad ? [] : TRIANGLES.filter(function (t) { return t.ids.indexOf(eff) !== -1; });
+    var pats = p.squad ? [] : PATTERNS.filter(function (t) { return t.seq.indexOf(eff) !== -1 || t.extra.indexOf(eff) !== -1; });
     var html = '';
     html += '<div class="who"><h2>' + esc(p.name) + '</h2><div class="pos">' + esc(p.pos) + '</div></div>';
     html += '<div class="block"><div class="label">Your job</div><p class="job">' + esc(p.role) + '</p></div>';
-    html += '<div class="block"><div class="label">Pass options</div>' + chips(p.opts) + '<p class="muted">' + esc(p.tip) + '</p></div>';
-    html += '<div class="two">' +
-      '<div class="block"><div class="label">With the ball</div><p>' + esc(p.withBall) + '</p></div>' +
-      '<div class="block"><div class="label">Without the ball</div><p>' + esc(p.without) + '</p></div></div>';
-    html += '<div class="block"><div class="label">When we lose the ball</div><p>' + esc(p.lose) + '</p>' +
-      '<p class="muted">Nearest player presses; everyone else supports. If we cannot win it back quickly, recover into shape rather than chasing individually.</p></div>';
+    if (p.squad) {
+      html += '<div class="block"><div class="label">Our objective</div><p><strong>Help the player on the ball, create space and stay connected as a team.</strong></p></div>';
+      html += '<div class="block"><div class="label">When we lose the ball</div><p>Nearest player presses; everyone else supports. If we cannot win it back quickly, recover into shape rather than chasing individually.</p></div>';
+    } else {
+      html += '<div class="block"><div class="label">Pass options</div>' + chips(p.opts) + '<p class="muted">' + esc(p.tip) + '</p></div>';
+      html += '<div class="two">' +
+        '<div class="block"><div class="label">With the ball</div><p>' + esc(p.withBall) + '</p></div>' +
+        '<div class="block"><div class="label">Without the ball</div><p>' + esc(p.without) + '</p></div></div>';
+      html += '<div class="block"><div class="label">When we lose the ball</div><p>' + esc(p.lose) + '</p>' +
+        '<p class="muted">Nearest player presses; everyone else supports. If we cannot win it back quickly, recover into shape rather than chasing individually.</p></div>';
+    }
     if (tris.length) {
       html += '<div class="block"><div class="label">Your passing triangles</div><ul class="list">' +
         tris.map(function (t) { return '<li><b>' + esc(t.label) + ':</b> ' + esc(slash(t.ids)) + '</li>'; }).join('') +
@@ -555,7 +574,7 @@
       '<div class="actions"><input class="linkbox" id="linkbox" readonly value="' + esc(linkFor(current)) + '" aria-label="Link for ' + esc(p.name) + '">' +
       '<button type="button" class="btn" id="copy">Copy link</button></div><div class="status" id="status"></div></div>';
     panelEl.innerHTML = html;
-    legendEl.textContent = 'Yellow arrows show possible passes for ' + p.name + ', not fixed instructions.';
+    legendEl.textContent = p.squad ? p.name + ' is not in the starting shape yet.' : 'Yellow arrows show possible passes for ' + p.name + ', not fixed instructions.';
     document.getElementById('copy').addEventListener('click', copyLink);
     document.getElementById('linkbox').addEventListener('focus', function (e) { e.target.select(); });
   }
@@ -571,7 +590,7 @@
   function select(id, fromHash) {
     if (!P[id]) id = null;
     current = id;
-    ORDER.forEach(function (k) { document.getElementById('btn-' + k).setAttribute('aria-pressed', k === id ? 'true' : 'false'); });
+    BTN_ORDER.forEach(function (k) { document.getElementById('btn-' + k).setAttribute('aria-pressed', k === id ? 'true' : 'false'); });
     drawPitch(); renderPanel();
     if (!fromHash) {
       try { if (id) { if (location.hash !== '#' + id) location.hash = id; } } catch (e) {}
@@ -834,7 +853,7 @@
       e.appendChild(b);
     });
     var pl = document.getElementById('g-players'); pl.textContent = '';
-    ORDER.forEach(function (id) {
+    BTN_ORDER.forEach(function (id) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'name-btn'; b.textContent = P[id].name;
       b.setAttribute('aria-pressed', String(G.pid === id));
       b.addEventListener('click', function () { G.pid = id; renderGPickers(); renderGMark(); renderGOthers(); });
@@ -896,7 +915,7 @@
     var html = '<table class="gt"><thead><tr><th>Player</th>';
     COACHES.forEach(function (c) { html += '<th>' + esc(c[1]) + '</th>'; });
     html += '<th>Avg A</th><th>Avg P</th></tr></thead><tbody>';
-    ORDER.forEach(function (id) {
+    BTN_ORDER.forEach(function (id) {
       var k = G.ev + '_' + id, as = [], ps = [];
       html += '<tr><td><b>' + esc(P[id].name) + '</b></td>';
       COACHES.forEach(function (c) {
