@@ -67,6 +67,17 @@
   .score span { color: var(--muted); font-size: 15px; }
   .pill-red { display: inline-block; background: var(--club); color: var(--club-ink); border-radius: 6px; padding: 1px 8px; font-weight: 700; font-size: 14px; }
   .src a { color: var(--club); font-weight: 600; }
+  .btn.sm { min-height: 40px; padding: 6px 14px; }
+  .ctrls { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stepnote { font-weight: 600; min-height: 3.2em; max-width: 64ch; }
+  .stepnote small { display: block; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--club); font-weight: 700; }
+  .tally { display: grid; gap: 8px; }
+  .trow { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr); gap: 8px; align-items: center; }
+  .trow.head { font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .cnt { display: flex; align-items: center; gap: 6px; }
+  .cnt button { width: 40px; height: 40px; border-radius: 8px; border: 2px solid var(--line); background: var(--surface); font-weight: 800; font-size: 20px; line-height: 1; cursor: pointer; }
+  .cnt button:hover { border-color: var(--club); }
+  .cnt output { min-width: 1.6em; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; }
   .wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   header.top { background: var(--head); color: var(--head-ink); border-bottom: 6px solid var(--club); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 20px); padding-bottom: 20px; }
   .eyebrow { font-family: var(--font-body); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
@@ -216,16 +227,22 @@
     <div class="tr-card">
       <h3>Wall pass</h3>
       <svg class="diag" id="d-wall" viewBox="0 0 120 80" role="img" aria-label="Wall pass: player 1 passes to player 2, then runs round the defender to receive the return pass in space"></svg>
+      <div class="stepnote" id="n-wall" aria-live="polite"></div>
+      <div class="ctrls" data-combo="wall"><button type="button" class="btn sm" data-act="back">Back</button><button type="button" class="btn sm" data-act="next">Next</button><button type="button" class="btn sm" data-act="play">Play</button></div>
       <p>Spot the chance to play a 1-2. The first pass goes to your team-mate's feet. The second goes into space beyond the defender, and you run onto it.</p>
     </div>
     <div class="tr-card">
       <h3>Overlap</h3>
       <svg class="diag" id="d-overlap" viewBox="0 0 120 80" role="img" aria-label="Overlap: player 2 runs in a curve outside player 1, who passes into the space"></svg>
+      <div class="stepnote" id="n-overlap" aria-live="polite"></div>
+      <div class="ctrls" data-combo="overlap"><button type="button" class="btn sm" data-act="back">Back</button><button type="button" class="btn sm" data-act="next">Next</button><button type="button" class="btn sm" data-act="play">Play</button></div>
       <p>Find space outside your team-mate on the ball. Make a curved run round the outside, often in wide areas. It pulls a defender out of position, or the defender is drawn to the ball and you receive in the space.</p>
     </div>
     <div class="tr-card">
       <h3>Passing triangle</h3>
       <svg class="diag" id="d-tri" viewBox="0 0 120 80" role="img" aria-label="Triangle: three players position around a defender and pass first time"></svg>
+      <div class="stepnote" id="n-tri" aria-live="polite"></div>
+      <div class="ctrls" data-combo="tri"><button type="button" class="btn sm" data-act="back">Back</button><button type="button" class="btn sm" data-act="next">Next</button><button type="button" class="btn sm" data-act="play">Play</button></div>
       <p>Position yourselves in space around the opponent at the right angles and distances. Best done with first-time passes. It moves the ball forward quickly and takes opponents out of the game.</p>
     </div>
   </section>
@@ -250,9 +267,16 @@
   </section>
 
   <section class="tr-card">
+    <h3>Session tally</h3>
+    <p class="cap">Tap + each time a team scores. This is a count only. Add it up with whichever scoring you are using that day.</p>
+    <div class="tally" id="tally"></div>
+    <div class="actions"><button type="button" class="btn sm" id="tally-reset">Reset tally</button></div>
+  </section>
+
+  <section class="tr-card">
     <h3>Equipment</h3>
     <p>8 players and 2 goalkeepers. Footballs, cones, bibs and 2 goals.</p>
-    <p class="cap src">Session plan: Ciaran Kelly, via <a href="https://footballdna.co.uk" target="_blank" rel="noopener">footballdna.co.uk</a>. The wall pass, overlap and triangle drawings above are our own illustrations of the idea.</p>
+    <p class="cap src">Session plan: Ciaran Kelly, via <a href="https://footballdna.co.uk" target="_blank" rel="noopener">footballdna.co.uk</a>. The wall pass, overlap and triangle step-throughs are our own illustrations of the idea.</p>
   </section>
 </div>
 </main>
@@ -520,28 +544,98 @@
     // black: 2 defensive, 1 middle, 1 attacking
     [[160, 34], [160, 66], [100, 70], [42, 50]].forEach(function (p) { player(tp, p[0], p[1], BLK, '', 4.6); });
   }
-  function drawCombos() {
-    var w = mk(document.getElementById('d-wall')); if (!w) return;
-    pitchBase(w, 120, 80); arrowDefs(w, 'aw');
-    player(w, 50, 46, BLK, 'D'); spaceMark(w, 94, 50);
-    run(w, 'M22,56 Q54,74 90,54', 'aw');
-    pass(w, 26, 52, 49, 25, 'aw'); pass(w, 54, 24, 88, 48, 'aw');
-    player(w, 22, 56, RED, '1'); player(w, 54, 22, RED, '2');
-    var o = mk(document.getElementById('d-overlap'));
-    pitchBase(o, 120, 80); arrowDefs(o, 'ao');
-    el('line', { x1: 4, y1: 74, x2: 116, y2: 74, stroke: 'rgba(255,255,255,.85)', 'stroke-width': 0.6 }, o);
-    player(o, 62, 42, BLK, 'D'); spaceMark(o, 90, 62);
-    run(o, 'M20,50 Q48,72 86,62', 'ao');
-    pass(o, 42, 48, 84, 62, 'ao');
-    player(o, 38, 46, RED, '1'); player(o, 20, 50, RED, '2');
-    var t = mk(document.getElementById('d-tri'));
-    pitchBase(t, 120, 80); arrowDefs(t, 'at');
-    el('polygon', { points: '22,60 60,20 98,56', fill: 'rgba(255,255,255,.08)', stroke: 'rgba(255,255,255,.5)', 'stroke-width': 0.8, 'stroke-dasharray': '2 2' }, t);
-    player(t, 60, 46, BLK, 'D');
-    pass(t, 26, 56, 56, 24, 'at'); pass(t, 65, 23, 93, 52, 'at');
-    player(t, 22, 60, RED, '1'); player(t, 60, 20, RED, '2'); player(t, 98, 56, RED, '3');
+  var COMBOS = {
+    wall: { svg: 'd-wall', note: 'n-wall', id: 'aw', steps: [
+      { t: '1 has the ball. 2 is close. D is in the way.', pos: { 1: [22,56], 2: [54,22], D: [50,46] }, ball: '1', arrows: [] },
+      { t: '1 passes to 2’s feet.', pos: { 1: [22,56], 2: [54,22], D: [50,46] }, ball: '2', arrows: [{ k: 'pass', a: [26,52], b: [49,25] }] },
+      { t: '1 runs round D into the space beyond.', pos: { 1: [84,54], 2: [54,22], D: [50,46] }, ball: '2', space: [94,50], arrows: [{ k: 'pass', a: [26,52], b: [49,25] }, { k: 'run', d: 'M22,56 Q54,74 80,56' }] },
+      { t: '2 plays the second pass into the space. 1 moves onto it and goes forward.', pos: { 1: [94,50], 2: [54,22], D: [50,46] }, ball: '1', arrows: [{ k: 'pass', a: [26,52], b: [49,25], old: 1 }, { k: 'run', d: 'M22,56 Q54,74 80,56', old: 1 }, { k: 'pass', a: [58,24], b: [90,46] }] }
+    ] },
+    overlap: { svg: 'd-overlap', note: 'n-overlap', id: 'ao', line: true, steps: [
+      { t: '1 has the ball in a wide area. 2 is behind. D is on 1.', pos: { 1: [38,46], 2: [20,50], D: [62,42] }, ball: '1', arrows: [] },
+      { t: '2 makes a curved run outside 1.', pos: { 1: [38,46], 2: [60,66], D: [60,44] }, ball: '1', arrows: [{ k: 'run', d: 'M20,50 Q38,70 56,66' }] },
+      { t: 'D is drawn towards the ball. Space opens outside.', pos: { 1: [38,46], 2: [86,62], D: [58,46] }, ball: '1', space: [90,62], arrows: [{ k: 'run', d: 'M20,50 Q48,72 82,62' }] },
+      { t: '1 passes into the space for 2 to run onto.', pos: { 1: [38,46], 2: [90,62], D: [58,46] }, ball: '2', arrows: [{ k: 'run', d: 'M20,50 Q48,72 82,62', old: 1 }, { k: 'pass', a: [43,48], b: [84,61] }] }
+    ] },
+    tri: { svg: 'd-tri', note: 'n-tri', id: 'at', tri: true, steps: [
+      { t: '1, 2 and 3 take up positions in space around D, at good angles and distances.', pos: { 1: [22,60], 2: [60,20], 3: [98,56], D: [60,46] }, ball: '1', arrows: [] },
+      { t: '1 passes first time to 2.', pos: { 1: [22,60], 2: [60,20], 3: [98,56], D: [60,46] }, ball: '2', arrows: [{ k: 'pass', a: [26,56], b: [56,24] }] },
+      { t: '2 passes first time to 3.', pos: { 1: [22,60], 2: [60,20], 3: [98,56], D: [60,46] }, ball: '3', arrows: [{ k: 'pass', a: [26,56], b: [56,24], old: 1 }, { k: 'pass', a: [65,23], b: [93,52] }] },
+      { t: 'The ball is past D. Move it forward quickly.', pos: { 1: [22,60], 2: [60,20], 3: [98,56], D: [60,46] }, ball: '3', arrows: [{ k: 'pass', a: [26,56], b: [56,24], old: 1 }, { k: 'pass', a: [65,23], b: [93,52], old: 1 }, { k: 'pass', a: [103,53], b: [114,40] }] }
+    ] }
+  };
+  var comboState = {};
+  function renderCombo(key) {
+    var c = COMBOS[key], st = comboState[key], step = c.steps[st.i];
+    var svg = document.getElementById(c.svg); if (!svg) return;
+    mk(svg); pitchBase(svg, 120, 80); arrowDefs(svg, c.id);
+    if (c.line) el('line', { x1: 4, y1: 74, x2: 116, y2: 74, stroke: 'rgba(255,255,255,.85)', 'stroke-width': 0.6 }, svg);
+    if (c.tri) el('polygon', { points: '22,60 60,20 98,56', fill: 'rgba(255,255,255,.08)', stroke: 'rgba(255,255,255,.5)', 'stroke-width': 0.8, 'stroke-dasharray': '2 2' }, svg);
+    if (step.space) spaceMark(svg, step.space[0], step.space[1]);
+    step.arrows.forEach(function (a) {
+      var g = el('g', { opacity: a.old ? 0.4 : 1 }, svg);
+      if (a.k === 'pass') pass(g, a.a[0], a.a[1], a.b[0], a.b[1], c.id); else run(g, a.d, c.id);
+    });
+    Object.keys(step.pos).forEach(function (k) {
+      var q = step.pos[k];
+      player(svg, q[0], q[1], k === 'D' ? BLK : RED, k);
+    });
+    var h = step.pos[step.ball];
+    el('circle', { cx: h[0] + 5.5, cy: h[1] - 5.5, r: 2.4, fill: '#ffffff', stroke: '#14171c', 'stroke-width': 0.8 }, svg);
+    document.getElementById(c.note).innerHTML = '<small>Step ' + (st.i + 1) + ' of ' + c.steps.length + '</small>' + esc(step.t);
+    var ctr = document.querySelector('[data-combo="' + key + '"]');
+    ctr.querySelector('[data-act="back"]').disabled = st.i === 0;
+    ctr.querySelector('[data-act="next"]').disabled = st.i === c.steps.length - 1;
+    ctr.querySelector('[data-act="play"]').textContent = st.timer ? 'Stop' : (st.i === c.steps.length - 1 ? 'Replay' : 'Play');
   }
-  drawTraining(); drawCombos();
+  function stopCombo(key) { var st = comboState[key]; if (st.timer) { clearInterval(st.timer); st.timer = null; } }
+  function drawCombos() {
+    Object.keys(COMBOS).forEach(function (key) {
+      comboState[key] = { i: 0, timer: null };
+      var ctr = document.querySelector('[data-combo="' + key + '"]');
+      ctr.addEventListener('click', function (e) {
+        var act = e.target && e.target.getAttribute('data-act'); if (!act) return;
+        var st = comboState[key], n = COMBOS[key].steps.length;
+        if (act === 'back') { stopCombo(key); st.i = Math.max(0, st.i - 1); }
+        else if (act === 'next') { stopCombo(key); st.i = Math.min(n - 1, st.i + 1); }
+        else {
+          if (st.timer) { stopCombo(key); }
+          else {
+            if (st.i === n - 1) st.i = 0;
+            st.timer = setInterval(function () {
+              if (st.i < n - 1) { st.i++; renderCombo(key); }
+              if (st.i >= n - 1) { stopCombo(key); renderCombo(key); }
+            }, 1800);
+          }
+        }
+        renderCombo(key);
+      });
+      renderCombo(key);
+    });
+  }
+  // Session tally (count only, kept in the page for this visit)
+  var TALLY_ROWS = ['Goal', 'Wall pass', 'Triangle', 'Overlap', 'Interception'];
+  var tallyVals = {};
+  function drawTally() {
+    var box = document.getElementById('tally'); if (!box) return;
+    var html = '<div class="trow head"><span></span><span>Red</span><span>Black</span></div>';
+    TALLY_ROWS.forEach(function (r, ri) {
+      html += '<div class="trow"><span>' + esc(r) + '</span>';
+      ['Red', 'Black'].forEach(function (t) {
+        var k = ri + t;
+        html += '<div class="cnt"><button type="button" data-k="' + k + '" data-d="-1" aria-label="Remove one ' + esc(r) + ' for ' + t + '">−</button><output id="o-' + k + '">' + (tallyVals[k] || 0) + '</output><button type="button" data-k="' + k + '" data-d="1" aria-label="Add one ' + esc(r) + ' for ' + t + '">+</button></div>';
+      });
+      html += '</div>';
+    });
+    box.innerHTML = html;
+  }
+  document.getElementById('tally').addEventListener('click', function (e) {
+    var k = e.target.getAttribute && e.target.getAttribute('data-k'); if (!k) return;
+    tallyVals[k] = Math.max(0, (tallyVals[k] || 0) + Number(e.target.getAttribute('data-d')));
+    document.getElementById('o-' + k).textContent = tallyVals[k];
+  });
+  document.getElementById('tally-reset').addEventListener('click', function () { tallyVals = {}; drawTally(); });
+  drawTraining(); drawCombos(); drawTally();
 
   function fromHash() {
     var h = (location.hash || '').replace('#', '').toLowerCase();
