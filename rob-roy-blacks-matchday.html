@@ -83,6 +83,20 @@
   .segbtn { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; letter-spacing: .02em; min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 2px solid var(--line); background: var(--surface); cursor: pointer; text-align: left; }
   .segbtn:hover { border-color: var(--club); }
   .segbtn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .tab[hidden] { display: none; }
+  .rate { display: flex; gap: 6px; flex-wrap: wrap; }
+  .rate button { width: 48px; height: 48px; border-radius: 8px; border: 2px solid var(--line); background: var(--surface); font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; cursor: pointer; }
+  .rate button:hover { border-color: var(--club); }
+  .rate button[aria-pressed="true"] { background: var(--club); border-color: var(--club); color: var(--club-ink); }
+  .rate button:disabled, .segbtn:disabled, textarea:disabled { opacity: .5; cursor: not-allowed; }
+  textarea.note { width: 100%; min-height: 96px; font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); resize: vertical; }
+  .other { border-left: 3px solid var(--line); padding-left: 12px; display: grid; gap: 2px; }
+  .other b { font-weight: 700; }
+  .tablewrap { overflow-x: auto; }
+  table.gt { border-collapse: collapse; width: 100%; min-width: 520px; font-variant-numeric: tabular-nums; }
+  table.gt th, table.gt td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.gt th { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .gstatus { font-size: 14px; color: var(--muted); min-height: 1.4em; }
   .wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   header.top { background: var(--head); color: var(--head-ink); border-bottom: 6px solid var(--club); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 20px); padding-bottom: 20px; }
   .eyebrow { font-family: var(--font-body); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
@@ -163,6 +177,7 @@
   <div class="wrap tabs" role="group" aria-label="Sections">
     <button type="button" class="tab" id="tab-players" aria-pressed="true">Matchday</button>
     <button type="button" class="tab" id="tab-training" aria-pressed="false">Training session</button>
+    <button type="button" class="tab" id="tab-grading" aria-pressed="false" hidden>Coach marks</button>
   </div>
 </header>
 
@@ -338,6 +353,29 @@
     <p class="cap src">Session plan: Ciaran Kelly, via <a href="https://footballdna.co.uk" target="_blank" rel="noopener">footballdna.co.uk</a>. The step-through is our own illustration of the sequence on the original diagram.</p>
   </section>
 </div>
+</div>
+<div class="view" id="view-grading" hidden>
+  <section class="tr-card">
+    <div class="label">Coaches only</div>
+    <h2 class="tr-title">Attitude and performance</h2>
+    <p>Mark each player from 1 to 5 on attitude and on performance, and add a note. 1 is needs work, 5 is excellent. Your marks save under your own name and all three coaches can see each other's.</p>
+    <div class="label">Marking as</div>
+    <div class="seg" id="g-coach"></div>
+    <div class="label">For</div>
+    <div class="seg" id="g-event"></div>
+  </section>
+  <section class="tr-card">
+    <div class="label">Pick a player</div>
+    <div class="btns" id="g-players"></div>
+    <div id="g-mark" class="view"></div>
+    <div id="g-others" class="view"></div>
+    <div class="gstatus" id="g-status" aria-live="polite"></div>
+  </section>
+  <section class="tr-card">
+    <h3>All coaches</h3>
+    <p class="cap">A = attitude, P = performance. Averages use whichever coaches have marked so far.</p>
+    <div class="tablewrap" id="g-table"></div>
+  </section>
 </div>
 </main>
 
@@ -541,13 +579,16 @@
   }
 
   var tabP = document.getElementById('tab-players'), tabT = document.getElementById('tab-training');
+  var tabG = document.getElementById('tab-grading');
   function showView(v) {
-    var t = v === 'training';
-    document.getElementById('view-players').hidden = t;
-    document.getElementById('view-training').hidden = !t;
-    tabP.setAttribute('aria-pressed', String(!t));
-    tabT.setAttribute('aria-pressed', String(t));
+    document.getElementById('view-players').hidden = v !== 'players';
+    document.getElementById('view-training').hidden = v !== 'training';
+    document.getElementById('view-grading').hidden = v !== 'grading';
+    tabP.setAttribute('aria-pressed', String(v === 'players'));
+    tabT.setAttribute('aria-pressed', String(v === 'training'));
+    tabG.setAttribute('aria-pressed', String(v === 'grading'));
   }
+  tabG.addEventListener('click', function () { try { location.hash = 'grading'; } catch (e) {} showView('grading'); });
   tabP.addEventListener('click', function () { try { location.hash = 'players'; } catch (e) {} showView('players'); });
   tabT.addEventListener('click', function () { try { location.hash = 'training'; } catch (e) {} showView('training'); });
 
@@ -762,12 +803,153 @@
   }
   document.getElementById('jump-1').addEventListener('click', function () { jumpTo(1); });
   document.getElementById('jump-2').addEventListener('click', function () { jumpTo(2); });
-  drawTraining(); drawCombos(); drawTally(); renderS2();
+  drawTraining(); drawCombos(); drawTally(); renderS2(); initGrading();
+
+
+  // ---- Coach marks (shared, needs sign-in with edit access) ----
+  var COACHES = [['cal', 'Cal'], ['charlie', 'Charlie'], ['mark', 'Mark']];
+  var EVENTS = [['m1', 'Match, 28 Nov 2026'], ['t1', 'Training session']];
+  var G = { db: null, uid: null, all: {}, mine: { coach: '', scores: {} }, ev: 'm1', pid: 'tej', t: null, saving: false, loaded: false };
+  function gStatus(m) { var e = document.getElementById('g-status'); if (e) e.textContent = m || ''; }
+  function coachName(k) { for (var i = 0; i < COACHES.length; i++) if (COACHES[i][0] === k) return COACHES[i][1]; return 'A coach'; }
+  function keyFor() { return G.ev + '_' + G.pid; }
+  function sc(doc, key) { return doc && doc.scores && doc.scores[key] ? doc.scores[key] : {}; }
+  function avg(arr) { arr = arr.filter(function (n) { return typeof n === 'number'; }); if (!arr.length) return '–'; return (arr.reduce(function (a, b) { return a + b; }, 0) / arr.length).toFixed(1); }
+
+  function renderGPickers() {
+    var c = document.getElementById('g-coach'); c.textContent = '';
+    COACHES.forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'segbtn'; b.textContent = x[1];
+      b.setAttribute('aria-pressed', String(G.mine.coach === x[0]));
+      b.addEventListener('click', function () { G.mine.coach = x[0]; markDirty(); renderGPickers(); renderGMark(); renderGOthers(); renderGTable(); });
+      c.appendChild(b);
+    });
+    var e = document.getElementById('g-event'); e.textContent = '';
+    EVENTS.forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'segbtn'; b.textContent = x[1];
+      b.setAttribute('aria-pressed', String(G.ev === x[0]));
+      b.addEventListener('click', function () { G.ev = x[0]; renderGPickers(); renderGMark(); renderGOthers(); renderGTable(); });
+      e.appendChild(b);
+    });
+    var pl = document.getElementById('g-players'); pl.textContent = '';
+    ORDER.forEach(function (id) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'name-btn'; b.textContent = P[id].name;
+      b.setAttribute('aria-pressed', String(G.pid === id));
+      b.addEventListener('click', function () { G.pid = id; renderGPickers(); renderGMark(); renderGOthers(); });
+      pl.appendChild(b);
+    });
+  }
+  function rateRow(label, field, cur, disabled) {
+    var d = document.createElement('div'); d.className = 'block';
+    var l = document.createElement('div'); l.className = 'label'; l.textContent = label; d.appendChild(l);
+    var r = document.createElement('div'); r.className = 'rate'; r.setAttribute('role', 'group'); r.setAttribute('aria-label', label);
+    for (var n = 1; n <= 5; n++) (function (n) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.disabled = disabled;
+      b.setAttribute('aria-pressed', String(cur === n));
+      b.addEventListener('click', function () {
+        var k = keyFor(); G.mine.scores[k] = G.mine.scores[k] || {};
+        if (G.mine.scores[k][field] === n) delete G.mine.scores[k][field]; else G.mine.scores[k][field] = n;
+        markDirty(); renderGMark(); renderGTable();
+      });
+      r.appendChild(b);
+    })(n);
+    d.appendChild(r); return d;
+  }
+  function renderGMark() {
+    var box = document.getElementById('g-mark'); box.textContent = '';
+    var p = P[G.pid], k = keyFor(), cur = sc(G.mine, k), off = !G.mine.coach;
+    var h = document.createElement('h3'); h.textContent = p.name + ' · ' + p.pos; box.appendChild(h);
+    if (off) { var w = document.createElement('p'); w.className = 'cap'; w.textContent = 'Choose who you are marking as above, then mark.'; box.appendChild(w); }
+    box.appendChild(rateRow('Attitude', 'a', cur.a, off));
+    box.appendChild(rateRow('Performance', 'p', cur.p, off));
+    var nd = document.createElement('div'); nd.className = 'block';
+    var nl = document.createElement('div'); nl.className = 'label'; nl.textContent = 'Notes'; nd.appendChild(nl);
+    var ta = document.createElement('textarea'); ta.className = 'note'; ta.id = 'g-note'; ta.disabled = off; ta.value = cur.n || '';
+    ta.setAttribute('aria-label', 'Notes on ' + p.name);
+    ta.addEventListener('input', function () { var kk = keyFor(); G.mine.scores[kk] = G.mine.scores[kk] || {}; G.mine.scores[kk].n = ta.value; markDirty(); });
+    nd.appendChild(ta); box.appendChild(nd);
+  }
+  function renderGOthers() {
+    var box = document.getElementById('g-others'); box.textContent = '';
+    var k = keyFor(), any = false;
+    Object.keys(G.all).forEach(function (uid) {
+      if (uid === G.uid) return;
+      var d = G.all[uid], v = sc(d, k);
+      if (v.a == null && v.p == null && !v.n) return;
+      any = true;
+      var o = document.createElement('div'); o.className = 'other';
+      var b = document.createElement('b'); b.textContent = coachName(d.coach); o.appendChild(b);
+      var t = document.createElement('span'); t.textContent = 'Attitude ' + (v.a != null ? v.a : '–') + ' · Performance ' + (v.p != null ? v.p : '–'); o.appendChild(t);
+      if (v.n) { var n = document.createElement('span'); n.className = 'muted'; n.textContent = v.n; o.appendChild(n); }
+      box.appendChild(o);
+    });
+    if (any) { var l = document.createElement('div'); l.className = 'label'; l.textContent = 'Other coaches on ' + P[G.pid].name; box.insertBefore(l, box.firstChild); }
+  }
+  function renderGTable() {
+    var docs = [];
+    Object.keys(G.all).forEach(function (uid) { if (uid !== G.uid) docs.push(G.all[uid]); });
+    docs.push(G.mine);
+    var byCoach = {};
+    docs.forEach(function (d) { if (d && d.coach) byCoach[d.coach] = d; });
+    var html = '<table class="gt"><thead><tr><th>Player</th>';
+    COACHES.forEach(function (c) { html += '<th>' + esc(c[1]) + '</th>'; });
+    html += '<th>Avg A</th><th>Avg P</th></tr></thead><tbody>';
+    ORDER.forEach(function (id) {
+      var k = G.ev + '_' + id, as = [], ps = [];
+      html += '<tr><td><b>' + esc(P[id].name) + '</b></td>';
+      COACHES.forEach(function (c) {
+        var v = sc(byCoach[c[0]], k);
+        if (typeof v.a === 'number') as.push(v.a); if (typeof v.p === 'number') ps.push(v.p);
+        html += '<td>' + (v.a != null || v.p != null ? 'A' + (v.a != null ? v.a : '–') + ' · P' + (v.p != null ? v.p : '–') : '–') + '</td>';
+      });
+      html += '<td>' + avg(as) + '</td><td>' + avg(ps) + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    document.getElementById('g-table').innerHTML = html;
+  }
+  function markDirty() { gStatus('Saving…'); clearTimeout(G.t); G.t = setTimeout(flush, 700); }
+  function flush() {
+    if (G.saving) { G.t = setTimeout(flush, 300); return; }
+    G.saving = true;
+    var body = JSON.parse(JSON.stringify(G.mine));
+    G.db.doc('grades/' + G.uid).set(body).then(function () { gStatus('Saved'); }, function () { gStatus('Could not save. You need Contributor or Editor access to save marks.'); }).then(function () { G.saving = false; });
+  }
+  function startGrading(db, uid) {
+    G.db = db; G.uid = uid;
+    document.getElementById('tab-grading').hidden = false;
+    renderGPickers(); renderGMark(); renderGOthers(); renderGTable();
+    var timer = setTimeout(function () { gStatus('Cannot reach the saved marks yet. Anything you enter may not be saved.'); }, 10000);
+    db.collection('grades').onSnapshot(function (snap) {
+      clearTimeout(timer);
+      G.all = {};
+      snap.docs.forEach(function (d) { G.all[d.id] = d.data(); });
+      if (!G.loaded) {
+        G.loaded = true;
+        var m = G.all[uid];
+        if (m) G.mine = JSON.parse(JSON.stringify(m));
+        if (!G.mine.scores) G.mine.scores = {};
+        renderGPickers(); renderGMark();
+      }
+      renderGOthers(); renderGTable();
+    }, function () { clearTimeout(timer); gStatus('Marks are not available to you on this link.'); });
+    fromHash();
+  }
+  function initGrading() {
+    if (!(window.claude && window.claude.use)) return;
+    Promise.all([window.claude.use('db'), window.claude.use('user')]).then(function (r) {
+      var db = r[0], user = r[1]; if (!db || !user) return;
+      return Promise.all([user.id(), user.can('data.write')]).then(function (x) {
+        if (!x[0] || x[1] === false) return;
+        startGrading(db, x[0]);
+      });
+    }).catch(function () {});
+  }
 
   function fromHash() {
     var h = (location.hash || '').replace('#', '').toLowerCase();
     var isT = h === 'training' || h === 'training-2';
-    showView(isT ? 'training' : 'players');
+    var isG = h === 'grading' && !!G.db;
+    showView(isG ? 'grading' : (isT ? 'training' : 'players'));
     if (isT && h === 'training-2') setTimeout(function () { jumpTo(2); }, 50);
     select(P[h] ? h : null, true);
   }
