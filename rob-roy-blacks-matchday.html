@@ -324,7 +324,17 @@
     <svg class="diag" id="s2-svg" viewBox="0 0 160 120" role="img" aria-label="Area with the goalkeeper goal at the top, two target goals at the bottom, three attackers and one defender"></svg>
     <div class="stepnote" id="s2-note" aria-live="polite"></div>
     <div class="ctrls" id="s2-ctrls"><button type="button" class="btn sm" data-act="back">Back</button><button type="button" class="btn sm" data-act="next">Next</button><button type="button" class="btn sm" data-act="play">Play</button></div>
-    <p class="cap">Example sequence: out to 1, back to the goalkeeper, out to 2 while 3 comes across to receive. Red = the team playing out, black D = the defender, yellow = goalkeeper.</p>
+    <p class="cap">Example sequence: out to 1, back to the goalkeeper, out to 2 while 3 comes across to receive. The dashed line is the marker. Red = the team playing out, black D = the defender, yellow = goalkeeper.</p>
+  </section>
+
+  <section class="tr-card">
+    <h3>How we score in this game</h3>
+    <p>The set-up is the same: goalkeeper goal one end, two target goals the other. A marker is placed across the pitch, slightly past halfway towards the target goals.</p>
+    <div class="score">
+      <div><b>Attackers</b><span>Get the ball past the marker, then score in a target goal.</span></div>
+      <div><b>Defender wins it, gets it past the marker</b><span>Half a goal.</span></div>
+      <div><b>Defender scores</b><span>1 goal.</span></div>
+    </div>
   </section>
 
   <section class="tr-grid">
@@ -342,7 +352,7 @@
 
   <section class="tr-card">
     <h3>Session tally</h3>
-    <p class="cap">Tap + each time someone scores. This is a count only.</p>
+    <p class="cap">Tap + each time it happens. This is a count only.</p>
     <div class="tally" id="tally2"></div>
     <div class="actions"><button type="button" class="btn sm" id="tally2-reset">Reset tally</button></div>
   </section>
@@ -758,7 +768,7 @@
   }
   function drawTally() {
     makeTally('tally', 'tally-reset', ['Goal', 'Wall pass', 'Triangle', 'Overlap', 'Interception'], ['Red', 'Black']);
-    makeTally('tally2', 'tally2-reset', ['Goals'], ['Attackers', 'Defender']);
+    makeTally('tally2', 'tally2-reset', ['Attackers score', 'Defender past the marker (\u00bd)', 'Defender scores (1)'], ['Count']);
   }
 
   // Session 2: playing out through the defender
@@ -767,8 +777,8 @@
     { t: 'GK passes to 1. The defender moves across and forces the ball to one side.', ball: 'A', d: [46,45], arrows: [{ k: 'pass', a: [76,28], b: [37,38] }, { k: 'run', d: 'M92,50 Q70,50 52,46' }] },
     { t: 'The defender has forced play wide, so 1 plays back to the goalkeeper.', ball: 'GK', d: [46,45], arrows: [{ k: 'pass', a: [76,28], b: [37,38], old: 1 }, { k: 'pass', a: [36,38], b: [75,27] }] },
     { t: 'GK plays out to 2 on the other side. The defender has to shift back across. 3 comes across slightly towards 2\u2019s wing to receive.', ball: 'B', d: [80,48], c: [96,80], arrows: [{ k: 'pass', a: [84,26], b: [121,38] }, { k: 'run', d: 'M74,83 Q84,87 93,81' }, { k: 'run', d: 'M52,46 Q66,50 76,49' }] },
-    { t: '2 passes to 3, who has come across to give an angle.', ball: 'C', d: [80,48], c: [96,80], arrows: [{ k: 'pass', a: [84,26], b: [121,38], old: 1 }, { k: 'pass', a: [124,45], b: [101,76] }] },
-    { t: '3 finishes in a target goal. After a goal, the ball starts again with the goalkeeper.', ball: 'G', d: [80,48], c: [96,80], arrows: [{ k: 'pass', a: [124,45], b: [101,76], old: 1 }, { k: 'pass', a: [99,85], b: [112,104] }] }
+    { t: '2 passes to 3, who has come across to give an angle. The ball is now past the marker.', ball: 'C', d: [80,48], c: [96,80], arrows: [{ k: 'pass', a: [84,26], b: [121,38], old: 1 }, { k: 'pass', a: [124,45], b: [101,76] }] },
+    { t: 'The ball has passed the marker, so 3 can score in a target goal. After a goal, the ball starts again with the goalkeeper.', ball: 'G', d: [80,48], c: [96,80], arrows: [{ k: 'pass', a: [124,45], b: [101,76], old: 1 }, { k: 'pass', a: [99,85], b: [112,104] }] }
   ];
   var s2i = 0, s2timer = null;
   function renderS2() {
@@ -778,6 +788,10 @@
     var o = { fill: 'none', stroke: 'rgba(255,255,255,.85)', 'stroke-width': 0.6 };
     function L(tag, a) { var q = {}; for (var k in o) q[k] = o[k]; for (var j in a) q[j] = a[j]; el(tag, q, svg); }
     L('rect', { x: 10, y: 16, width: 140, height: 88 });
+    el('line', { x1: 10, y1: 66, x2: 150, y2: 66, stroke: '#f5c84b', 'stroke-width': 0.9, 'stroke-dasharray': '4 3' }, svg);
+    el('polygon', { points: '10,66 14,66 12,61', fill: '#f5a623', stroke: '#fff', 'stroke-width': 0.4 }, svg);
+    el('polygon', { points: '146,66 150,66 148,61', fill: '#f5a623', stroke: '#fff', 'stroke-width': 0.4 }, svg);
+    var mt = el('text', { x: 80, y: 71, 'text-anchor': 'middle', fill: '#f5c84b', 'font-size': 4, 'font-weight': 700, 'font-family': 'Barlow, Arial, sans-serif' }, svg); mt.textContent = 'MARKER';
     function goal(x, w, y) { el('rect', { x: x, y: y, width: w, height: 5, fill: 'rgba(255,255,255,.35)', stroke: '#fff', 'stroke-width': 0.7 }, svg); }
     goal(70, 20, 11);
     goal(35, 18, 104); goal(103, 18, 104);
