@@ -324,7 +324,7 @@
     <svg class="diag" id="s2-svg" viewBox="0 0 160 120" role="img" aria-label="Area with the goalkeeper goal at the top, two target goals at the bottom, three attackers and one defender"></svg>
     <div class="stepnote" id="s2-note" aria-live="polite"></div>
     <div class="ctrls" id="s2-ctrls"><button type="button" class="btn sm" data-act="back">Back</button><button type="button" class="btn sm" data-act="next">Next</button><button type="button" class="btn sm" data-act="play">Play</button></div>
-    <p class="cap">Example sequence taken from the arrows on the original diagram. Red = the team playing out, black D = the defender, yellow = goalkeeper.</p>
+    <p class="cap">Example sequence: out to 1, back to the goalkeeper, out to 2 while 3 comes across to receive. Red = the team playing out, black D = the defender, yellow = goalkeeper.</p>
   </section>
 
   <section class="tr-grid">
@@ -350,7 +350,7 @@
   <section class="tr-card">
     <h3>Equipment</h3>
     <p>4 players and 1 goalkeeper. Footballs, cones, bibs and goals.</p>
-    <p class="cap src">Session plan: Ciaran Kelly, via <a href="https://footballdna.co.uk" target="_blank" rel="noopener">footballdna.co.uk</a>. The step-through is our own illustration of the sequence on the original diagram.</p>
+    <p class="cap src">Session plan: Ciaran Kelly, via <a href="https://footballdna.co.uk" target="_blank" rel="noopener">footballdna.co.uk</a>. The step-through is our own illustration of how we want to play it, not the original diagram.</p>
   </section>
 </div>
 </div>
@@ -745,10 +745,11 @@
   // Session 2: playing out through the defender
   var S2 = [
     { t: 'The goalkeeper has the ball. Three attackers and one defender.', ball: 'GK', d: [92,50], arrows: [] },
-    { t: 'GK passes to the attacker on the left. The defender moves across to force the ball to one side.', ball: 'A', d: [54,46], arrows: [{ k: 'pass', a: [76,28], b: [37,38] }, { k: 'run', d: 'M92,50 Q76,50 60,47' }] },
-    { t: 'Switch the play to the other side. Width gives the defender a problem.', ball: 'B', d: [54,46], arrows: [{ k: 'pass', a: [76,28], b: [37,38], old: 1 }, { k: 'pass', a: [37,41], b: [119,41] }] },
-    { t: 'Play to the attacker behind the ball. Depth keeps the diamond shape.', ball: 'C', d: [54,46], arrows: [{ k: 'pass', a: [76,28], b: [37,38], old: 1 }, { k: 'pass', a: [37,41], b: [119,41], old: 1 }, { k: 'pass', a: [122,45], b: [81,78] }] },
-    { t: 'The attacker finishes in a target goal. After a goal, the ball starts again with the goalkeeper.', ball: 'G', d: [54,46], arrows: [{ k: 'pass', a: [37,38], b: [119,41], old: 1 }, { k: 'pass', a: [122,45], b: [81,78], old: 1 }, { k: 'pass', a: [78,87], b: [112,106] }] }
+    { t: 'GK passes to 1. The defender moves across and forces the ball to one side.', ball: 'A', d: [46,45], arrows: [{ k: 'pass', a: [76,28], b: [37,38] }, { k: 'run', d: 'M92,50 Q70,50 52,46' }] },
+    { t: 'The defender has forced play wide, so 1 plays back to the goalkeeper.', ball: 'GK', d: [46,45], arrows: [{ k: 'pass', a: [76,28], b: [37,38], old: 1 }, { k: 'pass', a: [36,38], b: [75,27] }] },
+    { t: 'GK plays out to 2 on the other side. The defender has to shift back across. 3 comes across slightly towards 2\u2019s wing to receive.', ball: 'B', d: [80,48], c: [96,80], arrows: [{ k: 'pass', a: [84,26], b: [121,38] }, { k: 'run', d: 'M74,83 Q84,87 93,81' }, { k: 'run', d: 'M52,46 Q66,50 76,49' }] },
+    { t: '2 passes to 3, who has come across to give an angle.', ball: 'C', d: [80,48], c: [96,80], arrows: [{ k: 'pass', a: [84,26], b: [121,38], old: 1 }, { k: 'pass', a: [124,45], b: [101,76] }] },
+    { t: '3 finishes in a target goal. After a goal, the ball starts again with the goalkeeper.', ball: 'G', d: [80,48], c: [96,80], arrows: [{ k: 'pass', a: [124,45], b: [101,76], old: 1 }, { k: 'pass', a: [99,85], b: [112,104] }] }
   ];
   var s2i = 0, s2timer = null;
   function renderS2() {
@@ -767,9 +768,10 @@
       var g = el('g', { opacity: a.old ? 0.4 : 1 }, svg);
       if (a.k === 'pass') pass(g, a.a[0], a.a[1], a.b[0], a.b[1], 'a2'); else run(g, a.d, 'a2');
     });
-    var pos = { GK: [80,24], A: [31,41], B: [126,41], C: [74,83] };
+    var c3 = st.c || [74,83];
+    var pos = { GK: [80,24], A: [31,41], B: [126,41], C: c3 };
     player(svg, 80, 24, YEL, 'GK', 5);
-    player(svg, 31, 41, RED, '1', 5); player(svg, 126, 41, RED, '2', 5); player(svg, 74, 83, RED, '3', 5);
+    player(svg, 31, 41, RED, '1', 5); player(svg, 126, 41, RED, '2', 5); player(svg, c3[0], c3[1], RED, '3', 5);
     player(svg, st.d[0], st.d[1], BLK, 'D', 5);
     var bx, by;
     if (st.ball === 'G') { bx = 112; by = 108; } else { bx = pos[st.ball][0] + 6; by = pos[st.ball][1] - 6; }
