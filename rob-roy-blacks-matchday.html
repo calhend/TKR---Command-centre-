@@ -78,6 +78,7 @@
   .cnt button { width: 40px; height: 40px; border-radius: 8px; border: 2px solid var(--line); background: var(--surface); font-weight: 800; font-size: 20px; line-height: 1; cursor: pointer; }
   .cnt button:hover { border-color: var(--club); }
   .cnt output { min-width: 1.6em; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; }
+  .tr-title { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 7vw, 3rem); line-height: 1; margin: 0; }
   .seg { display: flex; flex-wrap: wrap; gap: 8px; }
   .segbtn { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; letter-spacing: .02em; min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 2px solid var(--line); background: var(--surface); cursor: pointer; text-align: left; }
   .segbtn:hover { border-color: var(--club); }
@@ -204,13 +205,18 @@
 </div>
 
 <div class="view" id="view-training" hidden>
-  <div class="seg" role="group" aria-label="Training sessions">
-    <button type="button" class="segbtn" id="seg-1" aria-pressed="true">Session 1 · 5 v 5 combinations</button>
-    <button type="button" class="segbtn" id="seg-2" aria-pressed="false">Session 2 · Through the defender</button>
-  </div>
+  <section class="tr-card" id="tr-over">
+    <div class="label">Training session</div>
+    <h2 class="tr-title">Two practices, 40 minutes</h2>
+    <p>Part 1 is the 5 v 5 combinations game (20 minutes). Part 2 is playing out through the defender (20 minutes). Both are on this page, one after the other.</p>
+    <div class="seg" role="group" aria-label="Jump to a part">
+      <button type="button" class="segbtn" id="jump-1">Part 1 · 5 v 5 combinations</button>
+      <button type="button" class="segbtn" id="jump-2">Part 2 · Through the defender</button>
+    </div>
+  </section>
 <div class="view" id="sess-1">
   <section class="tr-head">
-    <div class="label">Training session</div>
+    <div class="label" id="part-1">Part 1 of 2</div>
     <h2>Playing out from the back 5 v 5</h2>
     <div class="meta"><span>Wall pass · Overlap · Triangle</span><span>20 minutes</span><span>8 players + 2 goalkeepers</span></div>
   </section>
@@ -289,9 +295,9 @@
   </section>
 </div>
 
-<div class="view" id="sess-2" hidden>
+<div class="view" id="sess-2">
   <section class="tr-head">
-    <div class="label">Training session</div>
+    <div class="label" id="part-2">Part 2 of 2</div>
     <h2>Playing out through 2 defenders</h2>
     <div class="meta"><span>Build from the back</span><span>20 minutes</span><span>4 players + 1 goalkeeper</span></div>
   </section>
@@ -749,22 +755,20 @@
     renderS2();
   });
 
-  // Session switcher
-  function showSession(n) {
-    document.getElementById('sess-1').hidden = n !== 1;
-    document.getElementById('sess-2').hidden = n !== 2;
-    document.getElementById('seg-1').setAttribute('aria-pressed', String(n === 1));
-    document.getElementById('seg-2').setAttribute('aria-pressed', String(n === 2));
+  // Jump between the two parts
+  function jumpTo(n) {
+    var t = document.getElementById('part-' + n);
+    if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  document.getElementById('seg-1').addEventListener('click', function () { try { location.hash = 'training'; } catch (e) {} showSession(1); });
-  document.getElementById('seg-2').addEventListener('click', function () { try { location.hash = 'training-2'; } catch (e) {} showSession(2); });
+  document.getElementById('jump-1').addEventListener('click', function () { jumpTo(1); });
+  document.getElementById('jump-2').addEventListener('click', function () { jumpTo(2); });
   drawTraining(); drawCombos(); drawTally(); renderS2();
 
   function fromHash() {
     var h = (location.hash || '').replace('#', '').toLowerCase();
     var isT = h === 'training' || h === 'training-2';
     showView(isT ? 'training' : 'players');
-    if (isT) showSession(h === 'training-2' ? 2 : 1);
+    if (isT && h === 'training-2') setTimeout(function () { jumpTo(2); }, 50);
     select(P[h] ? h : null, true);
   }
   window.addEventListener('hashchange', fromHash);
