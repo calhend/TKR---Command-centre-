@@ -421,10 +421,10 @@
       withBall: 'Stay high.', without: 'Lead the press.', lose: 'Help prevent an easy pass back or across.' }
   };
   // The two keepers share the goalkeeper brief and the keeper spot on the pitch.
-  ['innis', 'chrissy'].forEach(function (id) {
+  ['innes', 'chrissy'].forEach(function (id) {
     var g = P.gk, c = {};
     for (var k in g) c[k] = g[k];
-    c.name = id === 'innis' ? 'Innis' : 'Chrissy'; c.alias = 'gk'; c.group = 'Goalkeepers';
+    c.name = id === 'innes' ? 'Innes' : 'Chrissy'; c.alias = 'gk'; c.group = 'Goalkeepers';
     P[id] = c;
   });
   // Squad players with no position or job set yet. Nothing here is invented: the coaches confirm roles.
@@ -433,7 +433,7 @@
       role: 'Your position and job will be confirmed by the coaches. Until then, work to the team principles below.' };
   });
   var ORDER = ['gk','tej','olly','finlay','roo','harris','jack','theo','cole'];
-  var BTN_ORDER = ['innis','chrissy','tej','olly','finlay','roo','harris','jack','theo','cole','joshua','zak','charlie'];
+  var BTN_ORDER = ['innes','chrissy','tej','olly','finlay','roo','harris','jack','theo','cole','joshua','zak','charlie'];
   var GROUPS = ['Goalkeepers','Defence','Midfield','Attack','Squad'];
   var TRIANGLES = [
     { label: 'Left',     ids: ['tej','roo','harris'] },
@@ -968,6 +968,7 @@
 
   function fromHash() {
     var h = (location.hash || '').replace('#', '').toLowerCase();
+    if (h === 'innis') h = 'innes';
     var isT = h === 'training' || h === 'training-2';
     var isG = h === 'grading' && !!G.db;
     showView(isG ? 'grading' : (isT ? 'training' : 'players'));
