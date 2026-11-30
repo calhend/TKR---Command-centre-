@@ -78,6 +78,10 @@
   .cnt button { width: 40px; height: 40px; border-radius: 8px; border: 2px solid var(--line); background: var(--surface); font-weight: 800; font-size: 20px; line-height: 1; cursor: pointer; }
   .cnt button:hover { border-color: var(--club); }
   .cnt output { min-width: 1.6em; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; }
+  .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .segbtn { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; letter-spacing: .02em; min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 2px solid var(--line); background: var(--surface); cursor: pointer; text-align: left; }
+  .segbtn:hover { border-color: var(--club); }
+  .segbtn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
   .wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   header.top { background: var(--head); color: var(--head-ink); border-bottom: 6px solid var(--club); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 20px); padding-bottom: 20px; }
   .eyebrow { font-family: var(--font-body); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
@@ -200,6 +204,11 @@
 </div>
 
 <div class="view" id="view-training" hidden>
+  <div class="seg" role="group" aria-label="Training sessions">
+    <button type="button" class="segbtn" id="seg-1" aria-pressed="true">Session 1 · 5 v 5 combinations</button>
+    <button type="button" class="segbtn" id="seg-2" aria-pressed="false">Session 2 · Through the defender</button>
+  </div>
+<div class="view" id="sess-1">
   <section class="tr-head">
     <div class="label">Training session</div>
     <h2>Playing out from the back 5 v 5</h2>
@@ -278,6 +287,51 @@
     <p>8 players and 2 goalkeepers. Footballs, cones, bibs and 2 goals.</p>
     <p class="cap src">Session plan: Ciaran Kelly, via <a href="https://footballdna.co.uk" target="_blank" rel="noopener">footballdna.co.uk</a>. The wall pass, overlap and triangle step-throughs are our own illustrations of the idea.</p>
   </section>
+</div>
+
+<div class="view" id="sess-2" hidden>
+  <section class="tr-head">
+    <div class="label">Training session</div>
+    <h2>Playing out through 2 defenders</h2>
+    <div class="meta"><span>Build from the back</span><span>20 minutes</span><span>4 players + 1 goalkeeper</span></div>
+  </section>
+
+  <section class="tr-card">
+    <h3>The game</h3>
+    <p>An area with one goal on one side, with a goalkeeper in it. On the other side, <strong>two target goals</strong>. The game always starts with the goalkeeper, who builds from the back with three team-mates against one defender. The team playing out score in the two target goals.</p>
+    <p>When the attackers score, or the ball goes out, the ball always starts again with the goalkeeper. If the defender wins the ball, they can score against the goalkeeper.</p>
+    <svg class="diag" id="s2-svg" viewBox="0 0 160 120" role="img" aria-label="Area with the goalkeeper goal at the top, two target goals at the bottom, three attackers and one defender"></svg>
+    <div class="stepnote" id="s2-note" aria-live="polite"></div>
+    <div class="ctrls" id="s2-ctrls"><button type="button" class="btn sm" data-act="back">Back</button><button type="button" class="btn sm" data-act="next">Next</button><button type="button" class="btn sm" data-act="play">Play</button></div>
+    <p class="cap">Example sequence taken from the arrows on the original diagram. Red = the team playing out, black D = the defender, yellow = goalkeeper.</p>
+  </section>
+
+  <section class="tr-grid">
+    <div class="tr-card"><h3>Defending</h3><p>Force the ball to one side, then try to win it. If you win it, stay on the ball and look to score yourself. That gives the team in possession something to work on.</p></div>
+    <div class="tr-card"><h3>Spacing</h3><p>Create space and a <strong>diamond shape</strong> with width and depth. If the defender forces the ball wide, switch the play through the goalkeeper, or have a forward option create an angle to receive. The goalkeeper supports behind the ball, ready to take it back if you cannot play forwards.</p></div>
+    <div class="tr-card"><h3>1 v 1 moves</h3><p>Use a move to beat an opponent and score, or to find a team-mate. A move can also help you turn away from the defender and keep the ball.</p></div>
+    <div class="tr-card"><h3>Passing and receiving</h3><p>An open body shape lets you see the space, the opponent and your team-mates. If you can receive and play forwards, do it quickly in one or two touches. If you cannot, play back or around.</p></div>
+  </section>
+
+  <section class="tr-card">
+    <h3>Make it harder or easier</h3>
+    <p><span class="pill-red">Progression</span> Add a score zone that both teams must get into before they can score.</p>
+    <p><span class="pill-red">Easier</span> Add a third goal along the halfway line for the attackers to score in.</p>
+  </section>
+
+  <section class="tr-card">
+    <h3>Session tally</h3>
+    <p class="cap">Tap + each time someone scores. This is a count only.</p>
+    <div class="tally" id="tally2"></div>
+    <div class="actions"><button type="button" class="btn sm" id="tally2-reset">Reset tally</button></div>
+  </section>
+
+  <section class="tr-card">
+    <h3>Equipment</h3>
+    <p>4 players and 1 goalkeeper. Footballs, cones, bibs and goals.</p>
+    <p class="cap src">Session plan: Ciaran Kelly, via <a href="https://footballdna.co.uk" target="_blank" rel="noopener">footballdna.co.uk</a>. The step-through is our own illustration of the sequence on the original diagram.</p>
+  </section>
+</div>
 </div>
 </main>
 
@@ -613,33 +667,104 @@
       renderCombo(key);
     });
   }
-  // Session tally (count only, kept in the page for this visit)
-  var TALLY_ROWS = ['Goal', 'Wall pass', 'Triangle', 'Overlap', 'Interception'];
-  var tallyVals = {};
-  function drawTally() {
-    var box = document.getElementById('tally'); if (!box) return;
-    var html = '<div class="trow head"><span></span><span>Red</span><span>Black</span></div>';
-    TALLY_ROWS.forEach(function (r, ri) {
-      html += '<div class="trow"><span>' + esc(r) + '</span>';
-      ['Red', 'Black'].forEach(function (t) {
-        var k = ri + t;
-        html += '<div class="cnt"><button type="button" data-k="' + k + '" data-d="-1" aria-label="Remove one ' + esc(r) + ' for ' + t + '">−</button><output id="o-' + k + '">' + (tallyVals[k] || 0) + '</output><button type="button" data-k="' + k + '" data-d="1" aria-label="Add one ' + esc(r) + ' for ' + t + '">+</button></div>';
+  // Tallies (count only, kept in the page for this visit)
+  function makeTally(boxId, resetId, rows, cols) {
+    var box = document.getElementById(boxId), vals = {};
+    function draw() {
+      var html = '<div class="trow head"><span></span>' + cols.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>';
+      rows.forEach(function (r, ri) {
+        html += '<div class="trow"><span>' + esc(r) + '</span>';
+        cols.forEach(function (t, ci) {
+          var k = ri + '-' + ci;
+          html += '<div class="cnt"><button type="button" data-k="' + k + '" data-d="-1" aria-label="Remove one ' + esc(r) + ' for ' + esc(t) + '">−</button><output id="' + boxId + '-o-' + k + '">' + (vals[k] || 0) + '</output><button type="button" data-k="' + k + '" data-d="1" aria-label="Add one ' + esc(r) + ' for ' + esc(t) + '">+</button></div>';
+        });
+        html += '</div>';
       });
-      html += '</div>';
+      box.innerHTML = html;
+    }
+    box.addEventListener('click', function (e) {
+      var k = e.target.getAttribute && e.target.getAttribute('data-k'); if (!k) return;
+      vals[k] = Math.max(0, (vals[k] || 0) + Number(e.target.getAttribute('data-d')));
+      document.getElementById(boxId + '-o-' + k).textContent = vals[k];
     });
-    box.innerHTML = html;
+    document.getElementById(resetId).addEventListener('click', function () { vals = {}; draw(); });
+    draw();
   }
-  document.getElementById('tally').addEventListener('click', function (e) {
-    var k = e.target.getAttribute && e.target.getAttribute('data-k'); if (!k) return;
-    tallyVals[k] = Math.max(0, (tallyVals[k] || 0) + Number(e.target.getAttribute('data-d')));
-    document.getElementById('o-' + k).textContent = tallyVals[k];
+  function drawTally() {
+    makeTally('tally', 'tally-reset', ['Goal', 'Wall pass', 'Triangle', 'Overlap', 'Interception'], ['Red', 'Black']);
+    makeTally('tally2', 'tally2-reset', ['Goals'], ['Attackers', 'Defender']);
+  }
+
+  // Session 2: playing out through the defender
+  var S2 = [
+    { t: 'The goalkeeper has the ball. Three attackers and one defender.', ball: 'GK', d: [92,50], arrows: [] },
+    { t: 'GK passes to the attacker on the left. The defender moves across to force the ball to one side.', ball: 'A', d: [54,46], arrows: [{ k: 'pass', a: [76,28], b: [37,38] }, { k: 'run', d: 'M92,50 Q76,50 60,47' }] },
+    { t: 'Switch the play to the other side. Width gives the defender a problem.', ball: 'B', d: [54,46], arrows: [{ k: 'pass', a: [76,28], b: [37,38], old: 1 }, { k: 'pass', a: [37,41], b: [119,41] }] },
+    { t: 'Play to the attacker behind the ball. Depth keeps the diamond shape.', ball: 'C', d: [54,46], arrows: [{ k: 'pass', a: [76,28], b: [37,38], old: 1 }, { k: 'pass', a: [37,41], b: [119,41], old: 1 }, { k: 'pass', a: [122,45], b: [81,78] }] },
+    { t: 'The attacker finishes in a target goal. After a goal, the ball starts again with the goalkeeper.', ball: 'G', d: [54,46], arrows: [{ k: 'pass', a: [37,38], b: [119,41], old: 1 }, { k: 'pass', a: [122,45], b: [81,78], old: 1 }, { k: 'pass', a: [78,87], b: [112,106] }] }
+  ];
+  var s2i = 0, s2timer = null;
+  function renderS2() {
+    var svg = document.getElementById('s2-svg'); if (!svg) return;
+    var st = S2[s2i];
+    mk(svg); el('rect', { x: 0, y: 0, width: 160, height: 120, rx: 4, fill: '#2d6a47' }, svg); arrowDefs(svg, 'a2');
+    var o = { fill: 'none', stroke: 'rgba(255,255,255,.85)', 'stroke-width': 0.6 };
+    function L(tag, a) { var q = {}; for (var k in o) q[k] = o[k]; for (var j in a) q[j] = a[j]; el(tag, q, svg); }
+    L('rect', { x: 10, y: 16, width: 140, height: 88 });
+    function goal(x, w, y) { el('rect', { x: x, y: y, width: w, height: 5, fill: 'rgba(255,255,255,.35)', stroke: '#fff', 'stroke-width': 0.7 }, svg); }
+    goal(70, 20, 11);
+    goal(35, 18, 104); goal(103, 18, 104);
+    var t1 = el('text', { x: 44, y: 116, 'text-anchor': 'middle', fill: '#fff', 'font-size': 4.5, 'font-weight': 700, 'font-family': 'Barlow, Arial, sans-serif' }, svg); t1.textContent = 'TARGET GOAL';
+    var t2 = el('text', { x: 112, y: 116, 'text-anchor': 'middle', fill: '#fff', 'font-size': 4.5, 'font-weight': 700, 'font-family': 'Barlow, Arial, sans-serif' }, svg); t2.textContent = 'TARGET GOAL';
+    st.arrows.forEach(function (a) {
+      var g = el('g', { opacity: a.old ? 0.4 : 1 }, svg);
+      if (a.k === 'pass') pass(g, a.a[0], a.a[1], a.b[0], a.b[1], 'a2'); else run(g, a.d, 'a2');
+    });
+    var pos = { GK: [80,24], A: [31,41], B: [126,41], C: [74,83] };
+    player(svg, 80, 24, YEL, 'GK', 5);
+    player(svg, 31, 41, RED, '1', 5); player(svg, 126, 41, RED, '2', 5); player(svg, 74, 83, RED, '3', 5);
+    player(svg, st.d[0], st.d[1], BLK, 'D', 5);
+    var bx, by;
+    if (st.ball === 'G') { bx = 112; by = 108; } else { bx = pos[st.ball][0] + 6; by = pos[st.ball][1] - 6; }
+    el('circle', { cx: bx, cy: by, r: 2.5, fill: '#fff', stroke: '#14171c', 'stroke-width': 0.8 }, svg);
+    document.getElementById('s2-note').innerHTML = '<small>Step ' + (s2i + 1) + ' of ' + S2.length + '</small>' + esc(st.t);
+    var c = document.getElementById('s2-ctrls');
+    c.querySelector('[data-act="back"]').disabled = s2i === 0;
+    c.querySelector('[data-act="next"]').disabled = s2i === S2.length - 1;
+    c.querySelector('[data-act="play"]').textContent = s2timer ? 'Stop' : (s2i === S2.length - 1 ? 'Replay' : 'Play');
+  }
+  function stopS2() { if (s2timer) { clearInterval(s2timer); s2timer = null; } }
+  document.getElementById('s2-ctrls').addEventListener('click', function (e) {
+    var act = e.target.getAttribute && e.target.getAttribute('data-act'); if (!act) return;
+    if (act === 'back') { stopS2(); s2i = Math.max(0, s2i - 1); }
+    else if (act === 'next') { stopS2(); s2i = Math.min(S2.length - 1, s2i + 1); }
+    else if (s2timer) { stopS2(); }
+    else {
+      if (s2i === S2.length - 1) s2i = 0;
+      s2timer = setInterval(function () {
+        if (s2i < S2.length - 1) { s2i++; renderS2(); }
+        if (s2i >= S2.length - 1) { stopS2(); renderS2(); }
+      }, 1800);
+    }
+    renderS2();
   });
-  document.getElementById('tally-reset').addEventListener('click', function () { tallyVals = {}; drawTally(); });
-  drawTraining(); drawCombos(); drawTally();
+
+  // Session switcher
+  function showSession(n) {
+    document.getElementById('sess-1').hidden = n !== 1;
+    document.getElementById('sess-2').hidden = n !== 2;
+    document.getElementById('seg-1').setAttribute('aria-pressed', String(n === 1));
+    document.getElementById('seg-2').setAttribute('aria-pressed', String(n === 2));
+  }
+  document.getElementById('seg-1').addEventListener('click', function () { try { location.hash = 'training'; } catch (e) {} showSession(1); });
+  document.getElementById('seg-2').addEventListener('click', function () { try { location.hash = 'training-2'; } catch (e) {} showSession(2); });
+  drawTraining(); drawCombos(); drawTally(); renderS2();
 
   function fromHash() {
     var h = (location.hash || '').replace('#', '').toLowerCase();
-    showView(h === 'training' ? 'training' : 'players');
+    var isT = h === 'training' || h === 'training-2';
+    showView(isT ? 'training' : 'players');
+    if (isT) showSession(h === 'training-2' ? 2 : 1);
     select(P[h] ? h : null, true);
   }
   window.addEventListener('hashchange', fromHash);
