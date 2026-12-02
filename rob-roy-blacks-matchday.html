@@ -106,6 +106,21 @@
   table.gt { border-collapse: collapse; width: 100%; min-width: 520px; font-variant-numeric: tabular-nums; }
   table.gt th, table.gt td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   table.gt th { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .score-big { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.8rem, 7vw, 2.6rem); line-height: 1.05; overflow-wrap: anywhere; }
+  .pill { display: inline-block; padding: 2px 12px; border-radius: 6px; font-weight: 700; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+  .pill.w { background: #1f7a3a; } .pill.d { background: #5b6472; } .pill.l { background: var(--club); }
+  .mcard { text-align: left; display: grid; gap: 4px; width: 100%; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line); border-left: 6px solid var(--club); background: var(--bg); cursor: pointer; font: inherit; color: inherit; }
+  .mcard:hover { border-color: var(--club); }
+  .mcard .mt { font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; line-height: 1.1; }
+  .mcard .mm { color: var(--muted); font-size: 14px; }
+  .slotrow { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); gap: 10px; align-items: center; }
+  .subs label { display: flex; gap: 8px; align-items: center; min-height: 40px; background: var(--chip); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+  .subs label input { width: 20px; height: 20px; accent-color: var(--club); }
+  .subs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .warn { color: var(--club); font-weight: 600; }
+  .scrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .scrow select, .scrow input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 40px; }
+  .scrow input[type="number"] { width: 80px; }
   .view.denied .t-sec { display: none; }
   .tform { display: grid; gap: 10px; max-width: 560px; }
   .tform label { font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -216,7 +231,104 @@
   </section>
   <section class="tiles" id="tiles" aria-label="Areas"></section>
 </div>
+<div class="view" id="view-matchday" hidden>
+  <section class="tr-head">
+    <div class="label">Matchday</div>
+    <h2>Matches</h2>
+    <p>The matchday brief for the whole squad. Coaches also get each match: team, result, scorers and the marks report.</p>
+  </section>
+  <section class="tiles" aria-label="Matchday">
+    <button type="button" class="tile" id="tile-roles">
+      <h3>Matchday brief</h3>
+      <p>Every player's role, pass options and what to do when we lose the ball. Tap a name.</p>
+      <span class="go">Open</span>
+    </button>
+  </section>
+  <section class="tr-card" id="m-add" hidden>
+    <div class="label">Coaches only</div>
+    <h3>Add a match</h3>
+    <form class="tform" id="m-form">
+      <label for="m-date">Date</label>
+      <input id="m-date" type="date" required>
+      <label for="m-opp">Opponent</label>
+      <input id="m-opp" type="text" maxlength="80" required autocomplete="off">
+      <label for="m-venue">Venue</label>
+      <select id="m-venue"><option value="">Not set</option><option value="home">Home</option><option value="away">Away</option></select>
+      <div class="actions"><button type="submit" class="btn" id="m-submit">Add match</button></div>
+    </form>
+    <div class="gstatus" id="m-status" aria-live="polite"></div>
+  </section>
+  <section class="tr-card" id="m-listcard" hidden>
+    <h3>Matches</h3>
+    <div class="tlist" id="m-list"></div>
+  </section>
+</div>
+<div class="view" id="view-match" hidden>
+  <div class="actions"><button type="button" class="btn sm" id="back-matches">&larr; Matches</button></div>
+  <section class="tr-card" id="mt-denied" hidden>
+    <div class="label">Coaches only</div>
+    <h2 class="tr-title">Match</h2>
+    <p id="mt-denied-msg"></p>
+  </section>
+  <section class="tr-card" id="mt-missing" hidden><h3>Match not found</h3><p class="cap">It may have been deleted, or it is still loading.</p></section>
+  <div class="view" id="mt-body">
+    <section class="tr-card">
+      <div class="label" id="mt-when"></div>
+      <h2 class="tr-title" id="mt-title"></h2>
+      <div class="score-big" id="mt-score"></div>
+      <div id="mt-pill"></div>
+    </section>
+    <section class="tr-card">
+      <h3>Details</h3>
+      <div class="tform">
+        <label for="mt-date">Date</label><input id="mt-date" type="date">
+        <label for="mt-opp">Opponent</label><input id="mt-opp" type="text" maxlength="80" autocomplete="off">
+        <label for="mt-venue">Venue</label><select id="mt-venue"><option value="">Not set</option><option value="home">Home</option><option value="away">Away</option></select>
+      </div>
+    </section>
+    <section class="tr-card">
+      <h3>Result</h3>
+      <div class="tform">
+        <label for="mt-us">Rob Roy Blacks goals</label><input id="mt-us" type="number" min="0" max="99" inputmode="numeric">
+        <label for="mt-them">Opponent goals</label><input id="mt-them" type="number" min="0" max="99" inputmode="numeric">
+      </div>
+      <div class="label">Scorers</div>
+      <div class="tlist" id="mt-scorers"></div>
+      <div class="scrow">
+        <select id="mt-sc-player" aria-label="Scorer"></select>
+        <input id="mt-sc-n" type="number" min="1" max="20" value="1" aria-label="Goals scored">
+        <button type="button" class="btn sm" id="mt-sc-add">Add scorer</button>
+      </div>
+      <div class="cap" id="mt-sc-hint"></div>
+    </section>
+    <section class="tr-card">
+      <h3>Team</h3>
+      <p class="cap">Starting shape is 3-4-1, pre-filled from the matchday brief. Change anyone.</p>
+      <div class="tlist" id="mt-slots"></div>
+      <div class="cap warn" id="mt-dup"></div>
+      <div class="label">Substitutes</div>
+      <div class="subs" id="mt-subs"></div>
+    </section>
+    <section class="tr-card">
+      <h3>Marks report</h3>
+      <p class="cap">A = attitude, P = performance. Averages use the coaches who have marked this match complete.</p>
+      <div class="cap" id="mt-cstate"></div>
+      <div class="tablewrap" id="mt-marks"></div>
+      <div id="mt-mnotes" class="tlist"></div>
+      <div class="actions"><button type="button" class="btn" id="mt-mark">Add or edit my marks</button></div>
+    </section>
+    <section class="tr-card">
+      <h3>Match notes</h3>
+      <textarea class="note" id="mt-notes" aria-label="Match notes"></textarea>
+    </section>
+    <section class="tr-card">
+      <div class="actions"><button type="button" class="btn sm" id="mt-del">Delete match</button></div>
+    </section>
+    <div class="gstatus" id="mt-status" aria-live="polite"></div>
+  </div>
+</div>
 <div class="view" id="view-players" hidden>
+  <div class="actions"><button type="button" class="btn sm" id="back-matchday">← Matchday</button></div>
   <section class="tr-head">
     <div class="label">Matchday brief</div>
     <h2>Player roles</h2>
@@ -453,6 +565,7 @@
     <div class="seg" id="g-coach"></div>
     <div class="label">For</div>
     <div class="seg" id="g-event"></div>
+    <div id="g-complete" class="tlist"></div>
   </section>
   <section class="tr-card g-sec">
     <div class="label">Pick a player</div>
@@ -688,27 +801,31 @@
   }
 
   var SECTIONS = [
-    { id: 'matchday', view: 'players', title: 'Matchday brief', desc: 'Tap a name to see that player’s job, pass options and what to do when we lose the ball.', tag: '' },
+    { id: 'matchday', view: 'matchday', title: 'Matchday', desc: 'The matchday brief with every player’s role. Coaches also get each match: team, result, scorers and marks report.', tag: '' },
     { id: 'training', view: 'training', title: 'Training session', desc: 'Every training session, with its practices, step-through diagrams and a tally.', tag: '' },
     { id: 'todo', view: 'todo', title: 'To do', desc: 'Tasks for the coaches. Assign each one to Cal, Charlie or Mark and tick it off when done.', tag: 'Coaches only', coach: true },
     { id: 'grading', view: 'grading', title: 'Coach marks', desc: 'Attitude and performance marks and notes from the coaches.', tag: 'Coaches only', coach: true }
   ];
   var tabs = { home: document.getElementById('tab-home'), players: document.getElementById('tab-players'), training: document.getElementById('tab-training'), todo: document.getElementById('tab-todo'), grading: document.getElementById('tab-grading') };
   function showView(v) {
-    ['home', 'players', 'training', 'session', 'todo', 'grading'].forEach(function (k) {
+    ['home', 'matchday', 'match', 'players', 'training', 'session', 'todo', 'grading'].forEach(function (k) {
       document.getElementById('view-' + k).hidden = k !== v;
       if (tabs[k]) tabs[k].setAttribute('aria-pressed', String(k === v || (k === 'training' && v === 'session')));
+      if (k === 'players') tabs.players.setAttribute('aria-pressed', String(v === 'matchday' || v === 'match' || v === 'players'));
     });
   }
   function go(h) { try { location.hash = h; } catch (e) {} fromHash(); }
   tabs.home.addEventListener('click', function () { go('home'); });
   tabs.players.addEventListener('click', function () { go('matchday'); });
+  document.getElementById('tile-roles').addEventListener('click', function () { go('roles'); });
+  document.getElementById('back-matchday').addEventListener('click', function () { go('matchday'); });
+  document.getElementById('back-matches').addEventListener('click', function () { go('matchday'); });
   tabs.training.addEventListener('click', function () { go('training'); });
   tabs.todo.addEventListener('click', function () { go('todo'); });
   tabs.grading.addEventListener('click', function () { go('grading'); });
   // One entry per training session. Add a new entry (and its body in the session view) each time a session is added.
   var TRAINING_SESSIONS = [
-    { id: 'session-1', title: 'Playing out from the back', week: '', summary: '2 practices \u00b7 40 minutes \u00b7 5 v 5 combinations, then playing out through the defender' }
+    { id: 'session-1', markId: 't1', title: 'Playing out from the back', week: '', summary: '2 practices \u00b7 40 minutes \u00b7 5 v 5 combinations, then playing out through the defender' }
   ];
   function sessionHashes() { return TRAINING_SESSIONS.map(function (t) { return t.id; }); }
   (function buildSessionTiles() {
@@ -960,12 +1077,18 @@
 
   // ---- Coach marks (shared, needs sign-in with edit access) ----
   var COACHES = [['cal', 'Cal'], ['charlie', 'Charlie'], ['mark', 'Mark']];
-  var EVENTS = [['m1', 'Match, 28 Nov 2026'], ['t1', 'Training session']];
-  var G = { denied: null, db: null, uid: null, all: {}, mine: { coach: '', scores: {} }, ev: 'm1', pid: 'tej', t: null, saving: false, loaded: false };
+  var G = { denied: null, db: null, uid: null, all: {}, mine: { coach: '', scores: {} }, ev: 't1', pid: 'tej', t: null, saving: false, loaded: false };
   function gStatus(m) { var e = document.getElementById('g-status'); if (e) e.textContent = m || ''; }
   function coachName(k) { for (var i = 0; i < COACHES.length; i++) if (COACHES[i][0] === k) return COACHES[i][1]; return 'A coach'; }
   function keyFor() { return G.ev + '_' + G.pid; }
   function sc(doc, key) { return doc && doc.scores && doc.scores[key] ? doc.scores[key] : {}; }
+  // Training sessions start every player on 5 for attitude and performance. Coaches change the exceptions.
+  function isTraining(ev) { return TRAINING_SESSIONS.some(function (t) { return t.markId === ev; }); }
+  function scd(doc, key) {
+    var v = sc(doc, key), ev = key.split('_')[0];
+    if (doc && doc.coach && isTraining(ev)) return { a: typeof v.a === 'number' ? v.a : 5, p: typeof v.p === 'number' ? v.p : 5, n: v.n };
+    return v;
+  }
   function avg(arr) { arr = arr.filter(function (n) { return typeof n === 'number'; }); if (!arr.length) return '–'; return (arr.reduce(function (a, b) { return a + b; }, 0) / arr.length).toFixed(1); }
 
   function renderGPickers() {
@@ -977,7 +1100,9 @@
       c.appendChild(b);
     });
     var e = document.getElementById('g-event'); e.textContent = '';
-    EVENTS.forEach(function (x) {
+    var evs = eventsList();
+    if (!evs.some(function (x) { return x[0] === G.ev; })) G.ev = evs[0][0];
+    evs.forEach(function (x) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'segbtn'; b.textContent = x[1];
       b.setAttribute('aria-pressed', String(G.ev === x[0]));
       b.addEventListener('click', function () { G.ev = x[0]; renderGPickers(); renderGMark(); renderGOthers(); renderGTable(); });
@@ -991,7 +1116,7 @@
       pl.appendChild(b);
     });
   }
-  function rateRow(label, field, cur, disabled) {
+  function rateRow(label, field, cur, disabled, isDef) {
     var d = document.createElement('div'); d.className = 'block';
     var l = document.createElement('div'); l.className = 'label'; l.textContent = label; d.appendChild(l);
     var r = document.createElement('div'); r.className = 'rate'; r.setAttribute('role', 'group'); r.setAttribute('aria-label', label);
@@ -1000,20 +1125,22 @@
       b.setAttribute('aria-pressed', String(cur === n));
       b.addEventListener('click', function () {
         var k = keyFor(); G.mine.scores[k] = G.mine.scores[k] || {};
-        if (G.mine.scores[k][field] === n) delete G.mine.scores[k][field]; else G.mine.scores[k][field] = n;
+        if (!isTraining(G.ev) && G.mine.scores[k][field] === n) delete G.mine.scores[k][field]; else G.mine.scores[k][field] = n;
         markDirty(); renderGMark(); renderGTable();
       });
       r.appendChild(b);
     })(n);
-    d.appendChild(r); return d;
+    d.appendChild(r);
+    if (isDef) { var hn = document.createElement('div'); hn.className = 'cap'; hn.textContent = 'Default 5. Tap another number to change it.'; d.appendChild(hn); }
+    return d;
   }
   function renderGMark() {
     var box = document.getElementById('g-mark'); box.textContent = '';
-    var p = P[G.pid], k = keyFor(), cur = sc(G.mine, k), off = !G.mine.coach;
+    var p = P[G.pid], k = keyFor(), cur = scd(G.mine, k), raw = sc(G.mine, k), off = !G.mine.coach, tr = isTraining(G.ev);
     var h = document.createElement('h3'); h.textContent = p.name + ' · ' + p.pos; box.appendChild(h);
     if (off) { var w = document.createElement('p'); w.className = 'cap'; w.textContent = 'Choose who you are marking as above, then mark.'; box.appendChild(w); }
-    box.appendChild(rateRow('Attitude', 'a', cur.a, off));
-    box.appendChild(rateRow('Performance', 'p', cur.p, off));
+    box.appendChild(rateRow('Attitude', 'a', cur.a, off, tr && !off && typeof raw.a !== 'number'));
+    box.appendChild(rateRow('Performance', 'p', cur.p, off, tr && !off && typeof raw.p !== 'number'));
     var nd = document.createElement('div'); nd.className = 'block';
     var nl = document.createElement('div'); nl.className = 'label'; nl.textContent = 'Notes'; nd.appendChild(nl);
     var ta = document.createElement('textarea'); ta.className = 'note'; ta.id = 'g-note'; ta.disabled = off; ta.value = cur.n || '';
@@ -1026,7 +1153,7 @@
     var k = keyFor(), any = false;
     Object.keys(G.all).forEach(function (uid) {
       if (uid === G.uid) return;
-      var d = G.all[uid], v = sc(d, k);
+      var d = G.all[uid], v = scd(d, k);
       if (v.a == null && v.p == null && !v.n) return;
       any = true;
       var o = document.createElement('div'); o.className = 'other';
@@ -1038,26 +1165,23 @@
     if (any) { var l = document.createElement('div'); l.className = 'label'; l.textContent = 'Other coaches on ' + P[G.pid].name; box.insertBefore(l, box.firstChild); }
   }
   function renderGTable() {
-    var docs = [];
-    Object.keys(G.all).forEach(function (uid) { if (uid !== G.uid) docs.push(G.all[uid]); });
-    docs.push(G.mine);
-    var byCoach = {};
-    docs.forEach(function (d) { if (d && d.coach) byCoach[d.coach] = d; });
-    var html = '<table class="gt"><thead><tr><th>Player</th>';
-    COACHES.forEach(function (c) { html += '<th>' + esc(c[1]) + '</th>'; });
-    html += '<th>Avg A</th><th>Avg P</th></tr></thead><tbody>';
-    BTN_ORDER.forEach(function (id) {
-      var k = G.ev + '_' + id, as = [], ps = [];
-      html += '<tr><td><b>' + esc(P[id].name) + '</b></td>';
-      COACHES.forEach(function (c) {
-        var v = sc(byCoach[c[0]], k);
-        if (typeof v.a === 'number') as.push(v.a); if (typeof v.p === 'number') ps.push(v.p);
-        html += '<td>' + (v.a != null || v.p != null ? 'A' + (v.a != null ? v.a : '–') + ' · P' + (v.p != null ? v.p : '–') : '–') + '</td>';
-      });
-      html += '<td>' + avg(as) + '</td><td>' + avg(ps) + '</td></tr>';
+    document.getElementById('g-table').innerHTML = marksTableHtml(G.ev);
+    renderGComplete();
+  }
+  function renderGComplete() {
+    var box = document.getElementById('g-complete'); if (!box) return; box.textContent = '';
+    var ln = document.createElement('div'); ln.className = 'cap'; ln.textContent = stateLine(G.ev); box.appendChild(ln);
+    if (!G.mine.coach) return;
+    var done = G.mine.complete && G.mine.complete[G.ev];
+    if (done) { var m = document.createElement('div'); m.className = 'cap'; m.textContent = 'You have marked this complete. You can still go back in and edit.'; box.appendChild(m); }
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm';
+    b.textContent = done ? 'Mark as not complete' : 'Mark my marks complete';
+    b.addEventListener('click', function () {
+      G.mine.complete = G.mine.complete || {};
+      if (done) delete G.mine.complete[G.ev]; else G.mine.complete[G.ev] = Date.now();
+      markDirty(); renderGTable(); renderMatch();
     });
-    html += '</tbody></table>';
-    document.getElementById('g-table').innerHTML = html;
+    box.appendChild(b);
   }
   function markDirty() { gStatus('Saving…'); clearTimeout(G.t); G.t = setTimeout(flush, 700); }
   function flush() {
@@ -1073,6 +1197,7 @@
     document.getElementById('tab-todo').hidden = false;
     document.getElementById('tile-todo').hidden = false;
     startTodos(db);
+    startMatches(db);
     renderGPickers(); renderGMark(); renderGOthers(); renderGTable();
     var timer = setTimeout(function () { gStatus('Cannot reach the saved marks yet. Anything you enter may not be saved.'); }, 10000);
     db.collection('grades').onSnapshot(function (snap) {
@@ -1183,6 +1308,202 @@
     }, function () { clearTimeout(timer); tStatus('Tasks are not available to you on this link.'); });
   }
 
+  // ---- Matches (coaches): team, result, scorers, marks report ----
+  var M = { docs: {}, loaded: false, cur: null, delSure: false, built: false };
+  var SLOTS = [['gk', 'Goalkeeper'], ['lcb', 'Left centre-back'], ['cb', 'Central centre-back'], ['rcb', 'Right centre-back'], ['lm', 'Left midfield'], ['lcm', 'Central midfield (left)'], ['rcm', 'Central midfield (right)'], ['rm', 'Right midfield'], ['st', 'Striker']];
+  var DEFAULT_LINEUP = { gk: '', lcb: 'tej', cb: 'olly', rcb: 'finlay', lm: 'roo', lcm: 'harris', rcm: 'jack', rm: 'theo', st: 'cole' };
+  function mStatus(m) { var e = document.getElementById('mt-status'); if (e) e.textContent = m || ''; }
+  function mFail() { mStatus('Could not save. You need Contributor or Editor access to change matches.'); }
+  function sortedMatchIds() { return Object.keys(M.docs).sort(function (a, b) { var x = M.docs[a].date || '', y = M.docs[b].date || ''; if (x !== y) return x < y ? 1 : -1; return (M.docs[b].createdAt || 0) - (M.docs[a].createdAt || 0); }); }
+  function matchLabel(d) { return 'v ' + (d.opponent || 'opponent') + (d.date ? ', ' + fmtDue(d.date) : ''); }
+  function eventsList() {
+    var ev = sortedMatchIds().map(function (id) { return [id, matchLabel(M.docs[id])]; });
+    var legacy = false;
+    function look(d) { Object.keys((d && d.scores) || {}).forEach(function (k) { if (k.indexOf('m1_') === 0) legacy = true; }); }
+    Object.keys(G.all).forEach(function (u) { if (u !== G.uid) look(G.all[u]); }); look(G.mine);
+    if (legacy) ev.push(['m1', 'Match, 28 Nov 2026']);
+    TRAINING_SESSIONS.forEach(function (t) { ev.push([t.markId, 'Training: ' + t.title]); });
+    return ev;
+  }
+  // Each coach marks an event complete. They can still go back in and edit afterwards.
+  function coachState(doc, ev) {
+    if (!doc || !doc.coach) return 'none';
+    if (doc.complete && doc.complete[ev]) return 'complete';
+    var any = false; Object.keys(doc.scores || {}).forEach(function (k) { if (k.indexOf(ev + '_') === 0) any = true; });
+    return any ? 'progress' : 'pending';
+  }
+  function stateWord(st) { return st === 'complete' ? 'Complete' : st === 'progress' ? 'In progress' : 'Not started'; }
+  function numOrNull(v) { if (v === '' || v == null) return null; var n = Number(v); return isFinite(n) ? Math.max(0, Math.floor(n)) : null; }
+  function resultOf(d) {
+    if (d.ourScore == null || d.theirScore == null) return null;
+    return d.ourScore > d.theirScore ? 'w' : d.ourScore < d.theirScore ? 'l' : 'd';
+  }
+  function scoreLine(d) { return d.ourScore == null || d.theirScore == null ? '' : 'Rob Roy Blacks ' + d.ourScore + ' - ' + d.theirScore + ' ' + (d.opponent || 'Opponent'); }
+  function pillEl(r) { var s = document.createElement('span'); s.className = 'pill ' + r; s.textContent = r === 'w' ? 'Win' : r === 'l' ? 'Loss' : 'Draw'; return s; }
+
+  function renderMatchList() {
+    var box = document.getElementById('m-list'); if (!box) return; box.textContent = '';
+    var ids = sortedMatchIds();
+    if (!ids.length) { var e = document.createElement('p'); e.className = 'muted'; e.textContent = 'No matches yet. Add the first one above.'; box.appendChild(e); return; }
+    ids.forEach(function (id) {
+      var d = M.docs[id], b = document.createElement('button'); b.type = 'button'; b.className = 'mcard';
+      var t = document.createElement('span'); t.className = 'mt'; t.textContent = 'v ' + (d.opponent || 'opponent'); b.appendChild(t);
+      var m = document.createElement('span'); m.className = 'mm';
+      m.textContent = [fmtDue(d.date), d.venue === 'home' ? 'Home' : d.venue === 'away' ? 'Away' : '', scoreLine(d) || 'No result yet'].filter(Boolean).join(' · '); b.appendChild(m);
+      var r = resultOf(d); if (r) b.appendChild(pillEl(r));
+      b.addEventListener('click', function () { go('match-' + id); });
+      box.appendChild(b);
+    });
+  }
+
+  function marksByCoach() {
+    var docs = []; Object.keys(G.all).forEach(function (u) { if (u !== G.uid) docs.push(G.all[u]); }); docs.push(G.mine);
+    var by = {}; docs.forEach(function (d) { if (d && d.coach) by[d.coach] = d; });
+    return by;
+  }
+  function marksTableHtml(ev) {
+    var by = marksByCoach();
+    var html = '<table class="gt"><thead><tr><th>Player</th>' + COACHES.map(function (c) { return '<th>' + esc(c[1]) + '</th>'; }).join('') + '<th>Avg A</th><th>Avg P</th></tr></thead><tbody>';
+    BTN_ORDER.forEach(function (pid) {
+      var k = ev + '_' + pid, as = [], ps = [], row = '<tr><td><b>' + esc(P[pid].name) + '</b></td>';
+      COACHES.forEach(function (c) {
+        var d = by[c[0]], st = coachState(d, ev);
+        if (st !== 'complete') { row += '<td class="muted">' + (st === 'progress' ? 'In progress' : '–') + '</td>'; return; }
+        var v = scd(d, k);
+        if (typeof v.a === 'number') as.push(v.a); if (typeof v.p === 'number') ps.push(v.p);
+        row += '<td>' + (v.a != null || v.p != null ? 'A' + (v.a != null ? v.a : '–') + ' · P' + (v.p != null ? v.p : '–') : '–') + '</td>';
+      });
+      html += row + '<td>' + avg(as) + '</td><td>' + avg(ps) + '</td></tr>';
+    });
+    return html + '</tbody></table>';
+  }
+  function stateLine(ev) {
+    var by = marksByCoach();
+    return COACHES.map(function (c) { return c[1] + ': ' + stateWord(coachState(by[c[0]], ev)); }).join(' · ');
+  }
+  function renderMarksReport(id) {
+    var by = marksByCoach(), notes = [];
+    COACHES.forEach(function (c) { var d = by[c[0]]; if (!d) return; BTN_ORDER.forEach(function (pid) { var v = sc(d, id + '_' + pid); if (v.n) notes.push([P[pid].name, c[1], v.n]); }); });
+    document.getElementById('mt-cstate').textContent = stateLine(id);
+    document.getElementById('mt-marks').innerHTML = marksTableHtml(id);
+    var nb = document.getElementById('mt-mnotes'); nb.textContent = '';
+    notes.forEach(function (n) {
+      var o = document.createElement('div'); o.className = 'other';
+      var b = document.createElement('b'); b.textContent = n[0] + ' · ' + n[1]; o.appendChild(b);
+      var t = document.createElement('span'); t.className = 'muted'; t.textContent = n[2]; o.appendChild(t);
+      nb.appendChild(o);
+    });
+  }
+
+  function setVal(el, v) { if (document.activeElement !== el) el.value = v == null ? '' : v; }
+  function mUpdate(obj) {
+    if (!M.cur || !M.docs[M.cur]) return;
+    G.db.doc('matches/' + M.cur).update(obj).then(function () { mStatus(''); }, mFail);
+  }
+  function renderMatch() {
+    if (!M.built) return;
+    var d = M.docs[M.cur];
+    var body = document.getElementById('mt-body'), miss = document.getElementById('mt-missing');
+    var ok = !!G.db && !!d;
+    body.hidden = !ok; miss.hidden = !(G.db && !d && M.loaded);
+    if (!ok) return;
+    document.getElementById('mt-when').textContent = [fmtDue(d.date), d.venue === 'home' ? 'Home' : d.venue === 'away' ? 'Away' : ''].filter(Boolean).join(' · ');
+    document.getElementById('mt-title').textContent = 'Rob Roy Blacks v ' + (d.opponent || 'opponent');
+    document.getElementById('mt-score').textContent = scoreLine(d);
+    var pl = document.getElementById('mt-pill'); pl.textContent = ''; var r = resultOf(d); if (r) pl.appendChild(pillEl(r));
+    setVal(document.getElementById('mt-date'), d.date); setVal(document.getElementById('mt-opp'), d.opponent);
+    setVal(document.getElementById('mt-venue'), d.venue); setVal(document.getElementById('mt-us'), d.ourScore); setVal(document.getElementById('mt-them'), d.theirScore);
+    setVal(document.getElementById('mt-notes'), d.notes);
+    var sbox = document.getElementById('mt-scorers'); sbox.textContent = '';
+    var sc2 = d.scorers || [], total = 0;
+    sc2.forEach(function (x, i) {
+      total += x.n || 0;
+      var row = document.createElement('div'); row.className = 'scrow';
+      var t = document.createElement('span'); t.textContent = (P[x.pid] ? P[x.pid].name : 'Unknown') + ' × ' + x.n; t.style.fontWeight = '600'; row.appendChild(t);
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn sm'; rm.textContent = 'Remove'; rm.setAttribute('aria-label', 'Remove scorer ' + (P[x.pid] ? P[x.pid].name : ''));
+      rm.addEventListener('click', function () { var a = (M.docs[M.cur].scorers || []).slice(); a.splice(i, 1); mUpdate({ scorers: a }); });
+      row.appendChild(rm); sbox.appendChild(row);
+    });
+    var hint = document.getElementById('mt-sc-hint');
+    hint.textContent = d.ourScore == null ? (sc2.length ? 'Scorers listed: ' + total + ' goal' + (total === 1 ? '' : 's') + '.' : '') : (total === d.ourScore ? '' : 'Scorers add up to ' + total + ' of ' + d.ourScore + ' goal' + (d.ourScore === 1 ? '' : 's') + '.');
+    var lu = d.lineup || {}, seen = {}, dups = [];
+    SLOTS.forEach(function (sl) {
+      var sel = document.getElementById('mt-slot-' + sl[0]); setVal(sel, lu[sl[0]]);
+      var v = lu[sl[0]]; if (v) { if (seen[v]) dups.push(P[v].name); seen[v] = true; }
+    });
+    document.getElementById('mt-dup').textContent = dups.length ? 'Picked twice: ' + dups.filter(function (x, i) { return dups.indexOf(x) === i; }).join(', ') + '.' : '';
+    var subs = d.subs || [];
+    BTN_ORDER.forEach(function (pid) {
+      var cb = document.getElementById('mt-sub-' + pid); if (document.activeElement !== cb) cb.checked = subs.indexOf(pid) !== -1;
+      cb.disabled = !!seen[pid];
+    });
+    renderMarksReport(M.cur);
+  }
+  function startMatches(db) {
+    document.getElementById('m-add').hidden = false; document.getElementById('m-listcard').hidden = false;
+    var td = document.getElementById('m-date'); if (!td.value) td.value = todayStr();
+    var slots = document.getElementById('mt-slots'); slots.textContent = '';
+    function playerSelect(id, blank) {
+      var s2 = document.createElement('select'); s2.id = id;
+      var o = document.createElement('option'); o.value = ''; o.textContent = blank; s2.appendChild(o);
+      BTN_ORDER.forEach(function (pid) { var o2 = document.createElement('option'); o2.value = pid; o2.textContent = P[pid].name; s2.appendChild(o2); });
+      return s2;
+    }
+    SLOTS.forEach(function (sl) {
+      var row = document.createElement('div'); row.className = 'slotrow';
+      var l = document.createElement('label'); l.setAttribute('for', 'mt-slot-' + sl[0]); l.textContent = sl[1]; l.style.fontWeight = '600'; row.appendChild(l);
+      var sel = playerSelect('mt-slot-' + sl[0], 'Not picked');
+      sel.addEventListener('change', function () { var lineup = {}; lineup[sl[0]] = sel.value; mUpdate({ lineup: lineup }); });
+      row.appendChild(sel); slots.appendChild(row);
+    });
+    var scp = document.getElementById('mt-sc-player'); scp.textContent = '';
+    BTN_ORDER.forEach(function (pid) { var o = document.createElement('option'); o.value = pid; o.textContent = P[pid].name; scp.appendChild(o); });
+    var subs = document.getElementById('mt-subs'); subs.textContent = '';
+    BTN_ORDER.forEach(function (pid) {
+      var lab = document.createElement('label'); lab.setAttribute('for', 'mt-sub-' + pid);
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'mt-sub-' + pid;
+      cb.addEventListener('change', function () {
+        var cur = (M.docs[M.cur] && M.docs[M.cur].subs || []).filter(function (x) { return x !== pid; });
+        if (cb.checked) cur.push(pid);
+        mUpdate({ subs: cur });
+      });
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(P[pid].name)); subs.appendChild(lab);
+    });
+    function bind(id, field, conv) { document.getElementById(id).addEventListener('change', function (e) { var o = {}; o[field] = conv ? conv(e.target.value) : e.target.value; mUpdate(o); }); }
+    bind('mt-date', 'date'); bind('mt-opp', 'opponent', function (v) { return v.trim(); }); bind('mt-venue', 'venue');
+    bind('mt-us', 'ourScore', numOrNull); bind('mt-them', 'theirScore', numOrNull); bind('mt-notes', 'notes');
+    document.getElementById('mt-sc-add').addEventListener('click', function () {
+      var n = numOrNull(document.getElementById('mt-sc-n').value) || 1, pid = document.getElementById('mt-sc-player').value;
+      var a = ((M.docs[M.cur] && M.docs[M.cur].scorers) || []).slice(), f = null;
+      a.forEach(function (x) { if (x.pid === pid) f = x; });
+      if (f) f.n += n; else a.push({ pid: pid, n: n });
+      mUpdate({ scorers: a });
+    });
+    document.getElementById('mt-mark').addEventListener('click', function () { G.ev = M.cur; renderGPickers(); renderGMark(); renderGOthers(); renderGTable(); go('grading'); });
+    document.getElementById('mt-del').addEventListener('click', function () {
+      var b = document.getElementById('mt-del');
+      if (!M.delSure) { M.delSure = true; b.textContent = 'Really delete this match?'; return; }
+      M.delSure = false; b.textContent = 'Delete match';
+      var id = M.cur; db.doc('matches/' + id).delete().then(function () { go('matchday'); }, mFail);
+    });
+    document.getElementById('m-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var date = document.getElementById('m-date').value, opp = document.getElementById('m-opp').value.trim(); if (!date || !opp) return;
+      var id = 'm' + Date.now().toString(36), lineup = {}; for (var k in DEFAULT_LINEUP) lineup[k] = DEFAULT_LINEUP[k];
+      var btn = document.getElementById('m-submit'); btn.disabled = true;
+      db.doc('matches/' + id).set({ date: date, opponent: opp, venue: document.getElementById('m-venue').value, ourScore: null, theirScore: null, lineup: lineup, subs: [], scorers: [], notes: '', createdAt: Date.now() })
+        .then(function () { document.getElementById('m-opp').value = ''; document.getElementById('m-status').textContent = ''; go('match-' + id); },
+              function () { document.getElementById('m-status').textContent = 'Could not save. You need Contributor or Editor access to add matches.'; })
+        .then(function () { btn.disabled = false; });
+    });
+    M.built = true;
+    renderMatchList();
+    db.collection('matches').onSnapshot(function (snap) {
+      M.docs = {}; snap.docs.forEach(function (d) { M.docs[d.id] = d.data(); }); M.loaded = true;
+      renderMatchList(); renderMatch(); renderGPickers();
+    }, function () { document.getElementById('m-status').textContent = 'Matches are not available to you on this link.'; });
+  }
+
   function gDeny(msg) { G.denied = msg; }
   function initGrading() {
     if (!(window.claude && window.claude.use)) { gDeny('Coach marks are not available in this view. Open the page link in your browser, signed in to Claude.'); fromHash(); return; }
@@ -1204,14 +1525,22 @@
     if (h === 'training') route = 'training';
     else if (sessionHashes().indexOf(h) !== -1 || h === 'training-1' || h === 'training-2') route = 'session';
     else if ((h === 'grading' || h === 'todo') && (G.db || G.denied !== null)) route = h;
-    else if (h === 'matchday' || P[h]) route = 'players';
+    else if (/^match-/.test(h) && (G.db || G.denied !== null)) route = 'match';
+    else if (h === 'roles' || P[h]) route = 'players';
+    else if (h === 'matchday') route = 'matchday';
     if (route === 'grading' || route === 'todo') {
       var pre = route === 'grading' ? 'g' : 't';
       document.getElementById(pre + '-denied').hidden = !!G.db;
       if (!G.db) document.getElementById(pre + '-denied-msg').textContent = G.denied;
       document.getElementById('view-' + route).classList.toggle('denied', !G.db);
     }
+    if (route === 'match') {
+      M.cur = h.slice(6);
+      document.getElementById('mt-denied').hidden = !!G.db;
+      if (!G.db) document.getElementById('mt-denied-msg').textContent = G.denied;
+    }
     showView(route);
+    if (route === 'match') renderMatch();
     if (h === 'training-2') setTimeout(function () { jumpTo(2); }, 50);
     select(P[h] ? h : null, true);
   }
