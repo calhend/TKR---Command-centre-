@@ -235,7 +235,7 @@
   <section class="tr-head">
     <div class="label">Matchday</div>
     <h2>Matches</h2>
-    <p>The matchday brief for the whole squad. Coaches also get each match: team, result, scorers and the marks report.</p>
+    <p>The matchday brief for the whole squad. Coaches also get each match: team, result, scorers and the coaches report.</p>
   </section>
   <section class="tiles" aria-label="Matchday">
     <button type="button" class="tile" id="tile-roles">
@@ -310,12 +310,12 @@
       <div class="subs" id="mt-subs"></div>
     </section>
     <section class="tr-card">
-      <h3>Marks report</h3>
+      <h3>Coaches report</h3>
       <p class="cap">A = attitude, P = performance. Averages use the coaches who have marked this match complete.</p>
       <div class="cap" id="mt-cstate"></div>
       <div class="tablewrap" id="mt-marks"></div>
       <div id="mt-mnotes" class="tlist"></div>
-      <div class="actions"><button type="button" class="btn" id="mt-mark">Add or edit my marks</button></div>
+      <div class="actions"><button type="button" class="btn" id="mt-mark">Add or edit my report</button></div>
     </section>
     <section class="tr-card">
       <h3>Match notes</h3>
@@ -801,7 +801,7 @@
   }
 
   var SECTIONS = [
-    { id: 'matchday', view: 'matchday', title: 'Matchday', desc: 'The matchday brief with every player’s role. Coaches also get each match: team, result, scorers and marks report.', tag: '' },
+    { id: 'matchday', view: 'matchday', title: 'Matchday', desc: 'The matchday brief with every player’s role. Coaches also get each match: team, result, scorers and the coaches report.', tag: '' },
     { id: 'training', view: 'training', title: 'Training session', desc: 'Every training session, with its practices, step-through diagrams and a tally.', tag: '' },
     { id: 'todo', view: 'todo', title: 'To do', desc: 'Tasks for the coaches. Assign each one to Cal, Charlie or Mark and tick it off when done.', tag: 'Coaches only', coach: true },
     { id: 'grading', view: 'grading', title: 'Coach marks', desc: 'Attitude and performance marks and notes from the coaches.', tag: 'Coaches only', coach: true }
@@ -1308,7 +1308,7 @@
     }, function () { clearTimeout(timer); tStatus('Tasks are not available to you on this link.'); });
   }
 
-  // ---- Matches (coaches): team, result, scorers, marks report ----
+  // ---- Matches (coaches): team, result, scorers, coaches report ----
   var M = { docs: {}, loaded: false, cur: null, delSure: false, built: false };
   var SLOTS = [['gk', 'Goalkeeper'], ['lcb', 'Left centre-back'], ['cb', 'Central centre-back'], ['rcb', 'Right centre-back'], ['lm', 'Left midfield'], ['lcm', 'Central midfield (left)'], ['rcm', 'Central midfield (right)'], ['rm', 'Right midfield'], ['st', 'Striker']];
   var DEFAULT_LINEUP = { gk: '', lcb: 'tej', cb: 'olly', rcb: 'finlay', lm: 'roo', lcm: 'harris', rcm: 'jack', rm: 'theo', st: 'cole' };
