@@ -89,6 +89,7 @@
   .tile[hidden] { display: none; }
   .tile h3 { font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; line-height: 1; margin: 0; }
   .tile p { margin: 0; color: var(--muted); }
+  .tile .when { font-size: 14px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
   .tile .go { font-weight: 700; color: var(--club); }
   .tile .tag { justify-self: start; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; background: var(--chip); border-radius: 999px; padding: 2px 10px; }
   .tr-head p { margin: 0; max-width: 60ch; }
@@ -105,6 +106,19 @@
   table.gt { border-collapse: collapse; width: 100%; min-width: 520px; font-variant-numeric: tabular-nums; }
   table.gt th, table.gt td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   table.gt th { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .view.denied .t-sec { display: none; }
+  .tform { display: grid; gap: 10px; max-width: 560px; }
+  .tform label { font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .tform input, .tform select, .trow-sel { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 44px; width: 100%; }
+  .tlist { display: grid; gap: 10px; }
+  .titem { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: start; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--bg); }
+  .titem input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--club); margin-top: 2px; }
+  .titem.done .ttext { text-decoration: line-through; color: var(--muted); }
+  .ttext { font-weight: 600; overflow-wrap: anywhere; }
+  .tmeta { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 6px; font-size: 14px; color: var(--muted); }
+  .tmeta select { width: auto; min-height: 36px; padding: 4px 8px; font-size: 14px; }
+  .late { background: var(--club); color: var(--club-ink); border-radius: 6px; padding: 0 8px; font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  .tlabel { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
   .view.denied .g-sec { display: none; }
   .gstatus { font-size: 14px; color: var(--muted); min-height: 1.4em; }
   .wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -188,6 +202,7 @@
     <button type="button" class="tab" id="tab-home" aria-pressed="true">Home</button>
     <button type="button" class="tab" id="tab-players" aria-pressed="false">Matchday</button>
     <button type="button" class="tab" id="tab-training" aria-pressed="false">Training session</button>
+    <button type="button" class="tab" id="tab-todo" aria-pressed="false" hidden>To do</button>
     <button type="button" class="tab" id="tab-grading" aria-pressed="false" hidden>Coach marks</button>
   </div>
 </header>
@@ -244,6 +259,15 @@
 </div>
 
 <div class="view" id="view-training" hidden>
+  <section class="tr-head">
+    <div class="label">Training</div>
+    <h2>Training sessions</h2>
+    <p>One card per session, newest first. Open a session to see its practices.</p>
+  </section>
+  <section class="tiles" id="sessions" aria-label="Training sessions"></section>
+</div>
+<div class="view" id="view-session" hidden>
+  <div class="actions"><button type="button" class="btn sm" id="back-sessions">← All training sessions</button></div>
   <section class="tr-card" id="tr-over">
     <div class="label">Training session</div>
     <h2 class="tr-title">Two practices, 40 minutes</h2>
@@ -387,6 +411,32 @@
     <p class="cap src">Session plan: Ciaran Kelly, via <a href="https://footballdna.co.uk" target="_blank" rel="noopener">footballdna.co.uk</a>. The step-through is our own illustration of how we want to play it, not the original diagram.</p>
   </section>
 </div>
+</div>
+<div class="view" id="view-todo" hidden>
+  <section class="tr-card" id="t-denied" hidden>
+    <div class="label">Coaches only</div>
+    <h2 class="tr-title">To do</h2>
+    <p id="t-denied-msg"></p>
+    <p class="cap">The to do list is visible only to coaches who have been given edit access to this page and are signed in.</p>
+  </section>
+  <section class="tr-card t-sec">
+    <div class="label">Coaches only</div>
+    <h2 class="tr-title">To do</h2>
+    <form class="tform" id="t-form">
+      <label for="t-text">Task</label>
+      <input id="t-text" type="text" maxlength="200" required autocomplete="off">
+      <label for="t-who">Assign to</label>
+      <select id="t-who"></select>
+      <label for="t-due">Due (optional)</label>
+      <input id="t-due" type="date">
+      <div class="actions"><button type="submit" class="btn" id="t-add">Add task</button></div>
+    </form>
+    <div class="gstatus" id="t-status" aria-live="polite"></div>
+  </section>
+  <section class="tr-card t-sec">
+    <div class="seg" id="t-filter" role="group" aria-label="Filter tasks"></div>
+    <div class="tlist" id="t-list"></div>
+  </section>
 </div>
 <div class="view" id="view-grading" hidden>
   <section class="tr-card" id="g-denied" hidden>
@@ -639,21 +689,41 @@
 
   var SECTIONS = [
     { id: 'matchday', view: 'players', title: 'Matchday brief', desc: 'Tap a name to see that player’s job, pass options and what to do when we lose the ball.', tag: '' },
-    { id: 'training', view: 'training', title: 'Training session', desc: 'Two practices, 40 minutes: 5 v 5 combinations and playing out through the defender. Step-through diagrams and a tally.', tag: '' },
+    { id: 'training', view: 'training', title: 'Training session', desc: 'Every training session, with its practices, step-through diagrams and a tally. A new session is added each time.', tag: '' },
+    { id: 'todo', view: 'todo', title: 'To do', desc: 'Tasks for the coaches. Assign each one to Cal, Charlie or Mark and tick it off when done.', tag: 'Coaches only', coach: true },
     { id: 'grading', view: 'grading', title: 'Coach marks', desc: 'Attitude and performance marks and notes from the coaches.', tag: 'Coaches only', coach: true }
   ];
-  var tabs = { home: document.getElementById('tab-home'), players: document.getElementById('tab-players'), training: document.getElementById('tab-training'), grading: document.getElementById('tab-grading') };
+  var tabs = { home: document.getElementById('tab-home'), players: document.getElementById('tab-players'), training: document.getElementById('tab-training'), todo: document.getElementById('tab-todo'), grading: document.getElementById('tab-grading') };
   function showView(v) {
-    ['home', 'players', 'training', 'grading'].forEach(function (k) {
+    ['home', 'players', 'training', 'session', 'todo', 'grading'].forEach(function (k) {
       document.getElementById('view-' + k).hidden = k !== v;
-      tabs[k].setAttribute('aria-pressed', String(k === v));
+      if (tabs[k]) tabs[k].setAttribute('aria-pressed', String(k === v || (k === 'training' && v === 'session')));
     });
   }
   function go(h) { try { location.hash = h; } catch (e) {} fromHash(); }
   tabs.home.addEventListener('click', function () { go('home'); });
   tabs.players.addEventListener('click', function () { go('matchday'); });
   tabs.training.addEventListener('click', function () { go('training'); });
+  tabs.todo.addEventListener('click', function () { go('todo'); });
   tabs.grading.addEventListener('click', function () { go('grading'); });
+  // One entry per training session. Add a new entry (and its body in the session view) each time a session is added.
+  var TRAINING_SESSIONS = [
+    { id: 'session-1', title: 'Playing out from the back', week: '', summary: '2 practices \u00b7 40 minutes \u00b7 5 v 5 combinations, then playing out through the defender' }
+  ];
+  function sessionHashes() { return TRAINING_SESSIONS.map(function (t) { return t.id; }); }
+  (function buildSessionTiles() {
+    var box = document.getElementById('sessions');
+    TRAINING_SESSIONS.forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'tile';
+      if (t.week) { var w = document.createElement('span'); w.className = 'when'; w.textContent = t.week; b.appendChild(w); }
+      var h = document.createElement('h3'); h.textContent = t.title; b.appendChild(h);
+      var d = document.createElement('p'); d.textContent = t.summary; b.appendChild(d);
+      var g = document.createElement('span'); g.className = 'go'; g.textContent = 'Open session'; b.appendChild(g);
+      b.addEventListener('click', function () { go(t.id); });
+      box.appendChild(b);
+    });
+  })();
+  document.getElementById('back-sessions').addEventListener('click', function () { go('training'); });
   (function buildTiles() {
     var box = document.getElementById('tiles');
     SECTIONS.forEach(function (sec) {
@@ -1000,6 +1070,9 @@
     G.db = db; G.uid = uid;
     document.getElementById('tab-grading').hidden = false;
     document.getElementById('tile-grading').hidden = false;
+    document.getElementById('tab-todo').hidden = false;
+    document.getElementById('tile-todo').hidden = false;
+    startTodos(db);
     renderGPickers(); renderGMark(); renderGOthers(); renderGTable();
     var timer = setTimeout(function () { gStatus('Cannot reach the saved marks yet. Anything you enter may not be saved.'); }, 10000);
     db.collection('grades').onSnapshot(function (snap) {
@@ -1017,6 +1090,99 @@
     }, function () { clearTimeout(timer); gStatus('Marks are not available to you on this link.'); });
     fromHash();
   }
+  // ---- To do (shared between coaches) ----
+  var T = { docs: {}, filter: 'all', confirm: null, loaded: false };
+  var ASSIGN = [['', 'Anyone'], ['cal', 'Cal'], ['charlie', 'Charlie'], ['mark', 'Mark']];
+  function tStatus(m) { var e = document.getElementById('t-status'); if (e) e.textContent = m || ''; }
+  function assignName(k) { for (var i = 0; i < ASSIGN.length; i++) if (ASSIGN[i][0] === k) return ASSIGN[i][1]; return 'Anyone'; }
+  function fmtDue(d) { if (!d) return ''; var p = d.split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : d; }
+  function todayStr() { var n = new Date(); return n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2); }
+  function tFail() { tStatus('Could not save. You need Contributor or Editor access to change tasks.'); }
+  function renderTFilter() {
+    var box = document.getElementById('t-filter'); box.textContent = '';
+    var opts = [['all', 'All'], ['cal', 'Cal'], ['charlie', 'Charlie'], ['mark', 'Mark'], ['none', 'Anyone']];
+    opts.forEach(function (o) {
+      var n = 0;
+      Object.keys(T.docs).forEach(function (id) { var d = T.docs[id]; if (!d.done && (o[0] === 'all' || (o[0] === 'none' ? !d.assignee : d.assignee === o[0]))) n++; });
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'segbtn'; b.textContent = o[1] + ' (' + n + ')';
+      b.setAttribute('aria-pressed', String(T.filter === o[0]));
+      b.addEventListener('click', function () { T.filter = o[0]; renderTodos(); });
+      box.appendChild(b);
+    });
+  }
+  function taskRow(id, d) {
+    var li = document.createElement('div'); li.className = 'titem' + (d.done ? ' done' : '');
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!d.done; cb.setAttribute('aria-label', 'Done: ' + d.text);
+    cb.addEventListener('change', function () {
+      var upd = cb.checked ? { done: true, doneAt: Date.now() } : { done: false, doneAt: { __delete__: true } };
+      G.db.doc('todos/' + id).update(upd).then(function () { tStatus(''); }, tFail);
+    });
+    li.appendChild(cb);
+    var mid = document.createElement('div');
+    var tx = document.createElement('div'); tx.className = 'ttext'; tx.textContent = d.text; mid.appendChild(tx);
+    var meta = document.createElement('div'); meta.className = 'tmeta';
+    var sel = document.createElement('select'); sel.className = 'trow-sel'; sel.setAttribute('aria-label', 'Assigned to for ' + d.text);
+    ASSIGN.forEach(function (a) { var o = document.createElement('option'); o.value = a[0]; o.textContent = a[1]; if ((d.assignee || '') === a[0]) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener('change', function () { G.db.doc('todos/' + id).update({ assignee: sel.value }).then(function () { tStatus(''); }, tFail); });
+    meta.appendChild(sel);
+    if (d.due) {
+      var du = document.createElement('span'); du.textContent = 'Due ' + fmtDue(d.due); meta.appendChild(du);
+      if (!d.done && d.due < todayStr()) { var l = document.createElement('span'); l.className = 'late'; l.textContent = 'Overdue'; meta.appendChild(l); }
+    }
+    if (d.by) { var by = document.createElement('span'); by.textContent = 'Added by ' + coachName(d.by); meta.appendChild(by); }
+    mid.appendChild(meta); li.appendChild(mid);
+    var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn sm';
+    var sure = T.confirm === id; rm.textContent = sure ? 'Sure?' : 'Remove';
+    rm.addEventListener('click', function () {
+      if (T.confirm !== id) { T.confirm = id; renderTodos(); return; }
+      T.confirm = null;
+      G.db.doc('todos/' + id).delete().then(function () { tStatus(''); }, tFail);
+    });
+    li.appendChild(rm);
+    return li;
+  }
+  function renderTodos() {
+    renderTFilter();
+    var list = document.getElementById('t-list'); list.textContent = '';
+    var ids = Object.keys(T.docs).filter(function (id) {
+      var d = T.docs[id]; return T.filter === 'all' || (T.filter === 'none' ? !d.assignee : d.assignee === T.filter);
+    });
+    var open = ids.filter(function (id) { return !T.docs[id].done; }).sort(function (a, b) {
+      var x = T.docs[a], y = T.docs[b];
+      if ((x.due || '9999') !== (y.due || '9999')) return (x.due || '9999') < (y.due || '9999') ? -1 : 1;
+      return (x.createdAt || 0) - (y.createdAt || 0);
+    });
+    var done = ids.filter(function (id) { return T.docs[id].done; }).sort(function (a, b) { return (T.docs[b].doneAt || 0) - (T.docs[a].doneAt || 0); });
+    if (!ids.length) {
+      var e = document.createElement('p'); e.className = 'muted';
+      e.textContent = Object.keys(T.docs).length ? 'No tasks for this filter.' : 'No tasks yet. Add the first one above and assign it to a coach.';
+      list.appendChild(e); return;
+    }
+    open.forEach(function (id) { list.appendChild(taskRow(id, T.docs[id])); });
+    if (done.length) {
+      var h = document.createElement('div'); h.className = 'tlabel'; h.textContent = 'Done (' + done.length + ')'; list.appendChild(h);
+      done.forEach(function (id) { list.appendChild(taskRow(id, T.docs[id])); });
+    }
+  }
+  function startTodos(db) {
+    var who = document.getElementById('t-who'); who.textContent = '';
+    ASSIGN.forEach(function (a) { var o = document.createElement('option'); o.value = a[0]; o.textContent = a[1]; who.appendChild(o); });
+    document.getElementById('t-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var tx = document.getElementById('t-text'), text = tx.value.trim(); if (!text) return;
+      var rec = { text: text, assignee: who.value, due: document.getElementById('t-due').value || '', done: false, by: G.mine.coach || '', createdAt: Date.now() };
+      var btn = document.getElementById('t-add'); btn.disabled = true;
+      db.collection('todos').add(rec).then(function () { tx.value = ''; document.getElementById('t-due').value = ''; tStatus('Task added'); }, tFail).then(function () { btn.disabled = false; });
+    });
+    var timer = setTimeout(function () { tStatus('Cannot reach the saved tasks yet. Anything you add may not be saved.'); }, 10000);
+    renderTodos();
+    db.collection('todos').onSnapshot(function (snap) {
+      clearTimeout(timer); T.docs = {};
+      snap.docs.forEach(function (d) { T.docs[d.id] = d.data(); });
+      renderTodos();
+    }, function () { clearTimeout(timer); tStatus('Tasks are not available to you on this link.'); });
+  }
+
   function gDeny(msg) { G.denied = msg; }
   function initGrading() {
     if (!(window.claude && window.claude.use)) { gDeny('Coach marks are not available in this view. Open the page link in your browser, signed in to Claude.'); fromHash(); return; }
@@ -1035,14 +1201,15 @@
     var h = (location.hash || '').replace('#', '').toLowerCase();
     if (h === 'innis') h = 'innes';
     var route = 'home';
-    if (h === 'training' || h === 'training-2') route = 'training';
-    else if (h === 'grading' && (G.db || G.denied !== null)) route = 'grading';
+    if (h === 'training') route = 'training';
+    else if (sessionHashes().indexOf(h) !== -1 || h === 'training-1' || h === 'training-2') route = 'session';
+    else if ((h === 'grading' || h === 'todo') && (G.db || G.denied !== null)) route = h;
     else if (h === 'matchday' || P[h]) route = 'players';
-    if (route === 'grading') {
-      var dn = document.getElementById('g-denied'), vg = document.getElementById('view-grading');
-      dn.hidden = !!G.db;
-      if (!G.db) document.getElementById('g-denied-msg').textContent = G.denied;
-      vg.classList.toggle('denied', !G.db);
+    if (route === 'grading' || route === 'todo') {
+      var pre = route === 'grading' ? 'g' : 't';
+      document.getElementById(pre + '-denied').hidden = !!G.db;
+      if (!G.db) document.getElementById(pre + '-denied-msg').textContent = G.denied;
+      document.getElementById('view-' + route).classList.toggle('denied', !G.db);
     }
     showView(route);
     if (h === 'training-2') setTimeout(function () { jumpTo(2); }, 50);
