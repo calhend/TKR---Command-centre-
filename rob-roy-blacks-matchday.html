@@ -192,6 +192,7 @@
   .reminders { display: grid; gap: 12px; }
   .reminders ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
   .reminders li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .reminders[hidden] { display: none; }
   .reminders strong { display: block; font-family: var(--font-display); font-size: 1.25rem; line-height: 1.1; }
   .reminders span { color: var(--muted); font-size: 15px; }
   footer p { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; color: var(--club); letter-spacing: .02em; text-wrap: balance; }
@@ -285,6 +286,8 @@
       <p class="cap">The focus and instructions for this match. The team comes from the Team section below.</p>
       <label class="label" for="mt-brief">Focus and instructions</label>
       <textarea id="mt-brief" class="note rep" aria-label="Match brief focus and instructions"></textarea>
+      <label class="label" for="mt-rem">Matchday reminders for this match (one per line)</label>
+      <textarea id="mt-rem" class="note" aria-label="Matchday reminders, one per line"></textarea>
       <div class="label">Instructions for individual players</div>
       <p class="cap">Shown to that player in this match's brief. Leave blank for none.</p>
       <div class="tlist" id="mt-pnotes"></div>
@@ -382,7 +385,7 @@
     <div class="panel" id="panel" aria-live="polite"></div>
   </section>
 
-  <section class="reminders" aria-labelledby="rem">
+  <section class="reminders" id="rem-sec" aria-labelledby="rem">
     <div class="label" id="rem">Matchday reminders</div>
     <ol>
       <li><strong>Make the pitch big</strong><span>Width and movement in possession.</span></li>
@@ -392,7 +395,7 @@
       <li><strong>Work for each other</strong><span>Communicate, encourage and compete.</span></li>
     </ol>
   </section>
-  <section class="reminders" aria-labelledby="chk">
+  <section class="reminders" id="chk-sec" aria-labelledby="chk">
     <div class="label" id="chk">Coaches' checklist</div>
     <ul class="list checks">
       <li><label><input type="checkbox" id="c1"> Olly organising and covering; back three connected</label></li>
@@ -719,6 +722,19 @@
     });
     return { E: E, order: order, btn: btn, lu: lu, tok: tok };
   }
+  function remLines(d) { return String(d && d.reminders || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }
+  var REM_DEFAULT = null;
+  function renderReminders() {
+    var sec = document.getElementById('rem-sec'), chk = document.getElementById('chk-sec'); if (!sec) return;
+    var ol = sec.querySelector('ol'), lab = document.getElementById('rem');
+    if (REM_DEFAULT === null) REM_DEFAULT = ol.innerHTML;
+    if (!MODE.id) { ol.innerHTML = REM_DEFAULT; lab.textContent = 'Matchday reminders'; chk.hidden = false; return; }
+    chk.hidden = true; ol.textContent = '';
+    lab.textContent = 'Matchday reminders for this match';
+    var lines = remLines(M.docs[MODE.id]);
+    if (!lines.length) { var li0 = document.createElement('li'); var sp = document.createElement('span'); sp.textContent = 'No reminders written for this match yet. Add them on the match page.'; li0.appendChild(sp); ol.appendChild(li0); return; }
+    lines.forEach(function (t) { var li = document.createElement('li'); var st = document.createElement('strong'); st.textContent = t; li.appendChild(st); ol.appendChild(li); });
+  }
   function applyMode() {
     var d = MODE.want && M.docs[MODE.want];
     if (!d || !G.db) { MODE.id = null; MODE.data = null; MODE.groups = []; }
@@ -729,7 +745,7 @@
     }
     buildButtons();
     if (current && !DAT()[current]) current = null;
-    renderModeHead(); drawPitch(); renderPanel(); renderPB();
+    renderModeHead(); renderReminders(); drawPitch(); renderPanel(); renderPB();
   }
   function renderModeHead() {
     var lab = document.getElementById('ph-label'), tt = document.getElementById('ph-title'), mt = document.getElementById('ph-meta');
@@ -1544,6 +1560,7 @@
     setVal(document.getElementById('mt-venue'), d.venue); setVal(document.getElementById('mt-us'), d.ourScore); setVal(document.getElementById('mt-them'), d.theirScore);
     setVal(document.getElementById('mt-notes'), d.notes);
     setVal(document.getElementById('mt-brief'), d.brief);
+    setVal(document.getElementById('mt-rem'), d.reminders);
     var inMatch = {}; Object.keys(d.lineup || {}).forEach(function (k) { if (d.lineup[k]) inMatch[d.lineup[k]] = true; }); (d.subs || []).forEach(function (x) { inMatch[x] = true; });
     BTN_ORDER.forEach(function (pid) {
       var row = document.getElementById('mt-pnrow-' + pid), inp = document.getElementById('mt-pn-' + pid);
@@ -1588,6 +1605,8 @@
     var lu = d.lineup || {}, lines = [];
     lines.push('Rob Roy Blacks v ' + (d.opponent || 'opponent') + (d.date ? ', ' + fmtDue(d.date) : '') + (d.venue === 'home' ? ' (home)' : d.venue === 'away' ? ' (away)' : ''));
     if (d.brief) { lines.push(''); lines.push('Focus'); lines.push(d.brief); }
+    var rl = remLines(d);
+    if (rl.length) { lines.push(''); lines.push('Reminders'); rl.forEach(function (x, i) { lines.push((i + 1) + '. ' + x); }); }
     lines.push(''); lines.push('Team (3-4-1)');
     SLOTS.forEach(function (sl) { lines.push(sl[1] + ': ' + (lu[sl[0]] && P[lu[sl[0]]] ? P[lu[sl[0]]].name : '-')); });
     var subs = (d.subs || []).map(function (x) { return P[x] ? P[x].name : x; });
@@ -1663,7 +1682,7 @@
       if (id !== 'mt-as-player') { var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Not set'; sel.appendChild(o0); }
       BTN_ORDER.forEach(function (pid) { var o = document.createElement('option'); o.value = pid; o.textContent = P[pid].name; sel.appendChild(o); });
     });
-    bind('mt-brief', 'brief');
+    bind('mt-brief', 'brief'); bind('mt-rem', 'reminders');
     var pn = document.getElementById('mt-pnotes'); pn.textContent = '';
     BTN_ORDER.forEach(function (pid) {
       var row = document.createElement('div'); row.className = 'slotrow'; row.id = 'mt-pnrow-' + pid; row.hidden = true;
