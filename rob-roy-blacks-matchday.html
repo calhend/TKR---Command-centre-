@@ -118,6 +118,7 @@
   .subs label input { width: 20px; height: 20px; accent-color: var(--club); }
   .subs { display: flex; flex-wrap: wrap; gap: 8px; }
   .warn { color: var(--club); font-weight: 600; }
+  textarea.rep { min-height: 240px; white-space: pre-wrap; }
   .scrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .scrow select, .scrow input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 40px; }
   .scrow input[type="number"] { width: 80px; }
@@ -277,6 +278,7 @@
       <h2 class="tr-title" id="mt-title"></h2>
       <div class="score-big" id="mt-score"></div>
       <div id="mt-pill"></div>
+      <div class="cap" id="mt-extra"></div>
     </section>
     <section class="tr-card">
       <h3>Details</h3>
@@ -300,6 +302,23 @@
         <button type="button" class="btn sm" id="mt-sc-add">Add scorer</button>
       </div>
       <div class="cap" id="mt-sc-hint"></div>
+    </section>
+    <section class="tr-card">
+      <h3>Match report</h3>
+      <div class="tform">
+        <label for="mt-motm">Man of the match</label><select id="mt-motm"></select>
+        <label for="mt-cap">Captain</label><select id="mt-cap"></select>
+      </div>
+      <div class="label">Assists</div>
+      <div class="tlist" id="mt-assists"></div>
+      <div class="scrow">
+        <select id="mt-as-player" aria-label="Player with the assist"></select>
+        <input id="mt-as-n" type="number" min="1" max="20" value="1" aria-label="Assists">
+        <button type="button" class="btn sm" id="mt-as-add">Add assist</button>
+      </div>
+      <label class="label" for="mt-report">Report</label>
+      <textarea id="mt-report" class="note rep" aria-label="Match report"></textarea>
+      <div class="actions"><button type="button" class="btn sm" id="mt-copy">Copy report</button><span class="cap" id="mt-copy-status" aria-live="polite"></span></div>
     </section>
     <section class="tr-card">
       <h3>Team</h3>
@@ -1414,6 +1433,16 @@
     setVal(document.getElementById('mt-date'), d.date); setVal(document.getElementById('mt-opp'), d.opponent);
     setVal(document.getElementById('mt-venue'), d.venue); setVal(document.getElementById('mt-us'), d.ourScore); setVal(document.getElementById('mt-them'), d.theirScore);
     setVal(document.getElementById('mt-notes'), d.notes);
+    setVal(document.getElementById('mt-motm'), d.motm); setVal(document.getElementById('mt-cap'), d.captain); setVal(document.getElementById('mt-report'), d.report);
+    document.getElementById('mt-extra').textContent = [d.motm && P[d.motm] ? 'Man of the match: ' + P[d.motm].name : '', d.captain && P[d.captain] ? 'Captain: ' + P[d.captain].name : ''].filter(Boolean).join(' \u00b7 ');
+    var abox = document.getElementById('mt-assists'); abox.textContent = '';
+    (d.assists || []).forEach(function (x, i) {
+      var row = document.createElement('div'); row.className = 'scrow';
+      var t = document.createElement('span'); t.textContent = (P[x.pid] ? P[x.pid].name : 'Unknown') + ' \u00d7 ' + x.n; t.style.fontWeight = '600'; row.appendChild(t);
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn sm'; rm.textContent = 'Remove'; rm.setAttribute('aria-label', 'Remove assist ' + (P[x.pid] ? P[x.pid].name : ''));
+      rm.addEventListener('click', function () { var a = (M.docs[M.cur].assists || []).slice(); a.splice(i, 1); mUpdate({ assists: a }); });
+      row.appendChild(rm); abox.appendChild(row);
+    });
     var sbox = document.getElementById('mt-scorers'); sbox.textContent = '';
     var sc2 = d.scorers || [], total = 0;
     sc2.forEach(function (x, i) {
@@ -1472,6 +1501,24 @@
     function bind(id, field, conv) { document.getElementById(id).addEventListener('change', function (e) { var o = {}; o[field] = conv ? conv(e.target.value) : e.target.value; mUpdate(o); }); }
     bind('mt-date', 'date'); bind('mt-opp', 'opponent', function (v) { return v.trim(); }); bind('mt-venue', 'venue');
     bind('mt-us', 'ourScore', numOrNull); bind('mt-them', 'theirScore', numOrNull); bind('mt-notes', 'notes');
+    ['mt-motm', 'mt-cap', 'mt-as-player'].forEach(function (id) {
+      var sel = document.getElementById(id); sel.textContent = '';
+      if (id !== 'mt-as-player') { var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Not set'; sel.appendChild(o0); }
+      BTN_ORDER.forEach(function (pid) { var o = document.createElement('option'); o.value = pid; o.textContent = P[pid].name; sel.appendChild(o); });
+    });
+    bind('mt-motm', 'motm'); bind('mt-cap', 'captain'); bind('mt-report', 'report');
+    document.getElementById('mt-as-add').addEventListener('click', function () {
+      var n = numOrNull(document.getElementById('mt-as-n').value) || 1, pid = document.getElementById('mt-as-player').value;
+      var a = ((M.docs[M.cur] && M.docs[M.cur].assists) || []).slice(), f = null;
+      a.forEach(function (x) { if (x.pid === pid) f = x; });
+      if (f) f.n += n; else a.push({ pid: pid, n: n });
+      mUpdate({ assists: a });
+    });
+    document.getElementById('mt-copy').addEventListener('click', function () {
+      var ta = document.getElementById('mt-report'), st = document.getElementById('mt-copy-status');
+      function fb() { ta.focus(); ta.select(); st.textContent = 'Report selected. Copy it with your device copy command.'; }
+      try { navigator.clipboard.writeText(ta.value).then(function () { st.textContent = 'Copied.'; }, fb); } catch (e) { fb(); }
+    });
     document.getElementById('mt-sc-add').addEventListener('click', function () {
       var n = numOrNull(document.getElementById('mt-sc-n').value) || 1, pid = document.getElementById('mt-sc-player').value;
       var a = ((M.docs[M.cur] && M.docs[M.cur].scorers) || []).slice(), f = null;
