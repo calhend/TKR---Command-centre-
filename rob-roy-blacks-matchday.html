@@ -285,7 +285,10 @@
       <p class="cap">The focus and instructions for this match. The team comes from the Team section below.</p>
       <label class="label" for="mt-brief">Focus and instructions</label>
       <textarea id="mt-brief" class="note rep" aria-label="Match brief focus and instructions"></textarea>
-      <div class="actions"><button type="button" class="btn sm" id="mt-brief-copy">Copy brief for the team</button><span class="cap" id="mt-brief-status" aria-live="polite"></span></div>
+      <div class="label">Instructions for individual players</div>
+      <p class="cap">Shown to that player in this match's brief. Leave blank for none.</p>
+      <div class="tlist" id="mt-pnotes"></div>
+      <div class="actions"><button type="button" class="btn sm" id="mt-brief-open">View the matchday brief</button><button type="button" class="btn sm" id="mt-brief-copy">Copy brief for the team</button><span class="cap" id="mt-brief-status" aria-live="polite"></span></div>
     </section>
     <section class="tr-card">
       <h3>Details</h3>
@@ -356,13 +359,13 @@
 <div class="view" id="view-players" hidden>
   <div class="actions"><button type="button" class="btn sm" id="back-matchday">← Matchday</button></div>
   <section class="tr-head">
-    <div class="label">Matchday brief</div>
-    <h2>Player roles</h2>
-    <div class="meta"><span>28 Nov 2026</span><span>3-4-1</span><span>Olly central, Finlay on the right</span></div>
+    <div class="label" id="ph-label">Matchday brief</div>
+    <h2 id="ph-title">Player roles</h2>
+    <div class="meta" id="ph-meta"><span>28 Nov 2026</span><span>3-4-1</span><span>Olly central, Finlay on the right</span></div>
   </section>
   <section class="tr-card" id="pb-wrap" hidden>
     <div class="label">Match briefs</div>
-    <p class="cap">One brief for each match, with its focus and team. Pick a match.</p>
+    <p class="cap">Each match has its own brief, with that game\u2019s team and instructions. Pick a match.</p>
     <div class="seg" id="pb-chips" role="group" aria-label="Choose a match"></div>
     <div id="pb-card" class="tlist"></div>
   </section>
@@ -670,6 +673,78 @@
   var ORDER = ['gk','tej','olly','finlay','roo','harris','jack','theo','cole'];
   var BTN_ORDER = ['innes','chrissy','tej','olly','finlay','roo','harris','jack','theo','cole','joshua','zak','charlie'];
   var GROUPS = ['Goalkeepers','Defence','Midfield','Attack','Squad'];
+  // Slot-based roles. A match brief fills these with that game's team, so the names change per match.
+  var SLOT_ORDER = ['gk', 'lcb', 'cb', 'rcb', 'lm', 'lcm', 'rcm', 'rm', 'st'];
+  var SLOT_XY = { gk: [50, 131.6], lcb: [18.8, 104], cb: [50, 108.4], rcb: [81.1, 104], lm: [10.5, 56.2], lcm: [35.4, 60.5], rcm: [64.5, 60.5], rm: [89.5, 56.2], st: [50, 15.5] };
+  var SLOT_GROUP = { gk: 'Goalkeepers', lcb: 'Defence', cb: 'Defence', rcb: 'Defence', lm: 'Midfield', lcm: 'Midfield', rcm: 'Midfield', rm: 'Midfield', st: 'Attack' };
+  var SLOT_DATA = {
+    gk:  { pos: 'Goalkeeper', role: 'Organise the defence; play out when safe and offer a return pass.', opts: ['lcb', 'cb', 'rcb'], tip: 'Play out when safe; stay available for the return.', withBall: 'Support the back three and stay available for the return pass.', without: 'Communicate and prepare for a ball in behind.', lose: 'Communicate and prepare for a ball in behind.' },
+    lcb: { pos: 'Left centre-back', role: 'Support {lm} and {lcm}; look forward first; tuck in when play is on the right.', opts: ['lm', 'lcm', 'cb', 'gk'], tip: 'Look forward first; recycle if blocked.', withBall: 'Back three spread out.', without: 'Back three close the gaps.', lose: 'Tuck in and close the gaps.' },
+    cb:  { pos: 'Central centre-back', role: 'Organise {lcb} and {rcb}; protect the middle, cover and switch play.', opts: ['lcb', 'rcb', 'lcm', 'rcm', 'gk'], tip: 'Find midfield or switch to the other side.', withBall: 'Back three spread out.', without: 'Back three close the gaps.', lose: 'Protect the middle and organise.' },
+    rcb: { pos: 'Right centre-back', role: 'Support {rm} and {rcm}; play positively; tuck in when play is on the left.', opts: ['rm', 'rcm', 'cb', 'gk'], tip: 'Use {rm} wide or {rcm} inside.', withBall: 'Back three spread out.', without: 'Back three close the gaps.', lose: 'Cover behind {rm}.' },
+    lm:  { pos: 'Left midfield', role: 'Give width; combine with {lcm} and {st}; recover to support {lcb}.', opts: ['lcb', 'lcm', 'st'], tip: 'Combine inside, attack space or use {lcb} behind.', withBall: 'Give width.', without: 'Wide players tuck in.', lose: 'Recover and tuck in on the far side.' },
+    lcm: { pos: 'Central midfield', role: 'Find pockets of space; create chances; balance {rcm} when {rcm} goes forward.', opts: ['lm', 'rcm', 'st', 'lcb', 'cb'], tip: 'Create chances and find a different passing angle to {rcm}.', withBall: 'Stagger your position with {rcm}.', without: 'Recover and protect the middle.', lose: 'Recover centrally and get goal side.' },
+    rcm: { pos: 'Central midfield', role: 'Compete, link defence and attack; support {rm} and balance {lcm}.', opts: ['rm', 'lcm', 'st', 'rcb', 'cb'], tip: 'Link defence and attack; support {rm}.', withBall: 'Stagger your position with {lcm}.', without: 'Recover and protect the middle.', lose: 'Support {rm} and block the inside pass.' },
+    rm:  { pos: 'Right midfield', role: 'Stretch the pitch; take players on; attack the back post when {lm} crosses.', opts: ['rcm', 'st', 'rcb'], tip: 'Be positive; use {rcb} if the route forward is blocked.', withBall: 'Give width.', without: 'Wide players tuck in.', lose: 'Press if nearest to the ball.' },
+    st:  { pos: 'Striker', role: 'Occupy defenders; run in behind; hold up the ball and lead the press.', opts: ['lm', 'lcm', 'rcm', 'rm'], tip: 'Show to feet or bring supporting players into play.', withBall: 'Stay high.', without: 'Lead the press.', lose: 'Help prevent an easy pass back or across.' }
+  };
+  var TRI_SLOTS = [['Left', ['lcb', 'lm', 'lcm']], ['Right', ['rcb', 'rm', 'rcm']], ['Attack', ['lcm', 'rcm', 'st']], ['Build-up', ['cb', 'lcb', 'lcm']], ['Build-up', ['cb', 'rcb', 'rcm']]];
+  var PAT_SLOTS = [
+    { label: 'Attack left', seq: ['gk', 'lcb', 'lcm', 'lm', 'st'], extra: ['rm'], note: '{lm} attacks space; {st} attacks the box and {rm} supports the back post.' },
+    { label: 'Attack right', seq: ['gk', 'rcb', 'rcm', 'rm', 'st'], extra: ['lm'], note: '{rm} attacks space; {st} attacks the box and {lm} supports the back post.' },
+    { label: 'Switch play', seq: ['lm', 'lcb', 'cb', 'rcb', 'rm'], extra: [], note: 'Use {cb} to move the ball away from a crowded side.' },
+    { label: 'Play centrally', seq: ['gk', 'cb', 'lcm', 'st', 'rcm'], extra: [], note: '{st} receives to feet and brings {rcm} into play.' }
+  ];
+  // Active data set: the general brief (P) or one match's brief (MODE).
+  var MODE = { want: null, id: null, data: null, order: [], btn: [], groups: [], lu: {} };
+  function DAT() { return MODE.id ? MODE.data : P; }
+  function DORD() { return MODE.id ? MODE.order : ORDER; }
+  function DBTN() { return MODE.id ? MODE.btn : BTN_ORDER; }
+  function DGROUPS() { return MODE.id ? MODE.groups : GROUPS; }
+  function buildMatchData(d) {
+    var lu = d.lineup || {}, E = {}, order = [], btn = [], notes = d.playerNotes || {};
+    function tok(str) { return str.replace(/\{(\w+)\}/g, function (m, sl) { return lu[sl] && P[lu[sl]] ? P[lu[sl]].name : 'the ' + SLOT_DATA[sl].pos.toLowerCase(); }); }
+    SLOT_ORDER.forEach(function (sl) {
+      var pid = lu[sl]; if (!pid || !P[pid]) return;
+      var sd = SLOT_DATA[sl];
+      E[pid] = { name: P[pid].name, pos: sd.pos, slot: sl, x: SLOT_XY[sl][0], y: SLOT_XY[sl][1], group: SLOT_GROUP[sl], role: tok(sd.role),
+        opts: sd.opts.map(function (o) { return lu[o]; }).filter(function (x) { return x && P[x]; }),
+        tip: tok(sd.tip), withBall: tok(sd.withBall), without: tok(sd.without), lose: tok(sd.lose), matchNote: notes[pid] || '' };
+      order.push(pid); btn.push(pid);
+    });
+    (d.subs || []).forEach(function (pid) {
+      if (!P[pid] || E[pid]) return;
+      E[pid] = { name: P[pid].name, pos: 'Substitute', group: 'Substitutes', squad: true, role: 'Substitute for this match. Be ready to come on.', matchNote: notes[pid] || '' };
+      btn.push(pid);
+    });
+    return { E: E, order: order, btn: btn, lu: lu, tok: tok };
+  }
+  function applyMode() {
+    var d = MODE.want && M.docs[MODE.want];
+    if (!d || !G.db) { MODE.id = null; MODE.data = null; MODE.groups = []; }
+    else {
+      var b = buildMatchData(d);
+      MODE.id = MODE.want; MODE.data = b.E; MODE.order = b.order; MODE.btn = b.btn; MODE.lu = b.lu; MODE.tok = b.tok;
+      MODE.groups = ['Goalkeepers', 'Defence', 'Midfield', 'Attack', 'Substitutes'];
+    }
+    buildButtons();
+    if (current && !DAT()[current]) current = null;
+    renderModeHead(); drawPitch(); renderPanel(); renderPB();
+  }
+  function renderModeHead() {
+    var lab = document.getElementById('ph-label'), tt = document.getElementById('ph-title'), mt = document.getElementById('ph-meta');
+    if (!lab) return;
+    if (MODE.id) {
+      var d = M.docs[MODE.id];
+      lab.textContent = 'Matchday brief'; tt.textContent = 'Rob Roy Blacks v ' + (d.opponent || 'opponent');
+      mt.textContent = '';
+      [fmtDue(d.date), d.venue === 'home' ? 'Home' : d.venue === 'away' ? 'Away' : '', '3-4-1'].filter(Boolean).forEach(function (x) { var sp = document.createElement('span'); sp.textContent = x; mt.appendChild(sp); });
+    } else {
+      lab.textContent = 'Matchday brief'; tt.textContent = 'Player roles';
+      mt.innerHTML = '<span>28 Nov 2026</span><span>3-4-1</span><span>Olly central, Finlay on the right</span>';
+    }
+  }
+
   var TRIANGLES = [
     { label: 'Left',     ids: ['tej','roo','harris'] },
     { label: 'Right',    ids: ['finlay','theo','jack'] },
@@ -695,20 +770,27 @@
   function slash(ids) { return ids.map(nm).join(' / '); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  // Squad buttons
-  GROUPS.forEach(function (g) {
-    var wrap = document.createElement('div'); wrap.className = 'group';
-    var l = document.createElement('div'); l.className = 'label'; l.textContent = g; wrap.appendChild(l);
-    var row = document.createElement('div'); row.className = 'btns';
-    BTN_ORDER.filter(function (id) { return P[id].group === g; }).forEach(function (id) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'name-btn'; b.id = 'btn-' + id; b.textContent = P[id].name;
-      b.setAttribute('aria-pressed', 'false');
-      b.addEventListener('click', function () { select(id); });
-      row.appendChild(b);
+  // Squad buttons (rebuilt when the brief switches between the general roles and a match)
+  function buildButtons() {
+    groupsEl.textContent = '';
+    var D = DAT();
+    DGROUPS().forEach(function (g) {
+      var ids = DBTN().filter(function (id) { return D[id] && D[id].group === g; });
+      if (!ids.length) return;
+      var wrap = document.createElement('div'); wrap.className = 'group';
+      var l = document.createElement('div'); l.className = 'label'; l.textContent = g; wrap.appendChild(l);
+      var row = document.createElement('div'); row.className = 'btns';
+      ids.forEach(function (id) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'name-btn'; b.id = 'btn-' + id; b.textContent = D[id].name;
+        b.setAttribute('aria-pressed', String(id === current));
+        b.addEventListener('click', function () { select(id); });
+        row.appendChild(b);
+      });
+      wrap.appendChild(row); groupsEl.appendChild(wrap);
     });
-    wrap.appendChild(row); groupsEl.appendChild(wrap);
-  });
+  }
+  buildButtons();
 
   // Pitch
   function el(tag, attrs, parent) {
@@ -735,18 +817,19 @@
     ln('rect', { x: 23, y: 120.9, width: 54, height: 18.5 });
 
     var arrows = el('g', {}, pitchEl);
-    var sel = current && P[current];
-    if (sel && sel.opts) {
+    var D = DAT();
+    var sel = current && D[current];
+    if (sel && sel.opts && sel.x != null) {
       sel.opts.forEach(function (oid) {
-        var o = P[oid];
+        var o = D[oid]; if (!o || o.x == null) return;
         var dx = o.x - sel.x, dy = o.y - sel.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
         var ux = dx / d, uy = dy / d;
         el('line', { x1: sel.x + ux * 4.6, y1: sel.y + uy * 4.6, x2: o.x - ux * 5.6, y2: o.y - uy * 5.6,
           stroke: '#f5c84b', 'stroke-width': 1.1, 'stroke-linecap': 'round', 'marker-end': 'url(#ah)' }, arrows);
       });
     }
-    ORDER.forEach(function (id) {
-      var p = P[id];
+    DORD().forEach(function (id) {
+      var p = D[id];
       var isSel = sel && id === (sel.alias || current);
       var isOpt = sel && sel.opts && sel.opts.indexOf(id) !== -1;
       var g = el('g', { 'class': 'dot', tabindex: '0', role: 'button', 'aria-label': p.name + ', ' + p.pos }, pitchEl);
@@ -768,6 +851,11 @@
   }
 
   function renderPanel() {
+    if (!current && MODE.id) {
+      panelEl.innerHTML = '<div class="intro block"><h2>This match</h2><p class="muted">Tap a name to see that player\'s job in this game, who they can pass to, and any instruction for this match.</p></div>';
+      legendEl.textContent = 'Tap a player on the pitch or a name above.';
+      return;
+    }
     if (!current) {
       panelEl.innerHTML =
         '<div class="intro block"><h2>Our objective</h2>' +
@@ -776,13 +864,22 @@
       legendEl.textContent = 'Tap a player on the pitch or a name above.';
       return;
     }
-    var p = P[current];
-    var eff = p.alias || current;
-    var tris = p.squad ? [] : TRIANGLES.filter(function (t) { return t.ids.indexOf(eff) !== -1; });
-    var pats = p.squad ? [] : PATTERNS.filter(function (t) { return t.seq.indexOf(eff) !== -1 || t.extra.indexOf(eff) !== -1; });
+    var p = DAT()[current];
+    var eff = p.alias || current, tris, pats;
+    if (MODE.id) {
+      var lu = MODE.lu, sl0 = p.slot;
+      tris = p.squad ? [] : TRI_SLOTS.filter(function (t) { return t[1].indexOf(sl0) !== -1 && t[1].every(function (x) { return lu[x] && P[lu[x]]; }); })
+        .map(function (t) { return { label: t[0], ids: t[1].map(function (x) { return lu[x]; }) }; });
+      pats = p.squad ? [] : PAT_SLOTS.filter(function (t) { return (t.seq.indexOf(sl0) !== -1 || t.extra.indexOf(sl0) !== -1) && t.seq.every(function (x) { return lu[x] && P[lu[x]]; }); })
+        .map(function (t) { return { label: t.label, seq: t.seq.map(function (x) { return lu[x]; }), note: MODE.tok(t.note) }; });
+    } else {
+      tris = p.squad ? [] : TRIANGLES.filter(function (t) { return t.ids.indexOf(eff) !== -1; });
+      pats = p.squad ? [] : PATTERNS.filter(function (t) { return t.seq.indexOf(eff) !== -1 || t.extra.indexOf(eff) !== -1; });
+    }
     var html = '';
     html += '<div class="who"><h2>' + esc(p.name) + '</h2><div class="pos">' + esc(p.pos) + '</div></div>';
     html += '<div class="block"><div class="label">Your job</div><p class="job">' + esc(p.role) + '</p></div>';
+    if (p.matchNote) html += '<div class="block"><div class="label">For this match</div><p class="job">' + esc(p.matchNote) + '</p></div>';
     if (p.squad) {
       html += '<div class="block"><div class="label">Our objective</div><p><strong>Help the player on the ball, create space and stay connected as a team.</strong></p></div>';
       html += '<div class="block"><div class="label">When we lose the ball</div><p>Nearest player presses; everyone else supports. If we cannot win it back quickly, recover into shape rather than chasing individually.</p></div>';
@@ -823,12 +920,12 @@
   }
 
   function select(id, fromHash) {
-    if (!P[id]) id = null;
+    if (!DAT()[id]) id = null;
     current = id;
-    BTN_ORDER.forEach(function (k) { document.getElementById('btn-' + k).setAttribute('aria-pressed', k === id ? 'true' : 'false'); });
+    DBTN().forEach(function (k) { var be = document.getElementById('btn-' + k); if (be) be.setAttribute('aria-pressed', k === id ? 'true' : 'false'); });
     drawPitch(); renderPanel();
     if (!fromHash) {
-      try { if (id) { if (location.hash !== '#' + id) location.hash = id; } } catch (e) {}
+      try { if (id && !MODE.id) { if (location.hash !== '#' + id) location.hash = id; } } catch (e) {}
     }
   }
 
@@ -849,7 +946,7 @@
   function go(h) { try { location.hash = h; } catch (e) {} fromHash(); }
   tabs.home.addEventListener('click', function () { go('home'); });
   tabs.players.addEventListener('click', function () { go('matchday'); });
-  document.getElementById('tile-roles').addEventListener('click', function () { go('roles'); });
+  document.getElementById('tile-roles').addEventListener('click', function () { var ids = G.db && M.loaded ? sortedMatchIds() : []; go(ids.length ? 'brief-' + ids[0] : 'roles'); });
   document.getElementById('back-matchday').addEventListener('click', function () { go('matchday'); });
   document.getElementById('back-matches').addEventListener('click', function () { go('matchday'); });
   tabs.training.addEventListener('click', function () { go('training'); });
@@ -1447,6 +1544,11 @@
     setVal(document.getElementById('mt-venue'), d.venue); setVal(document.getElementById('mt-us'), d.ourScore); setVal(document.getElementById('mt-them'), d.theirScore);
     setVal(document.getElementById('mt-notes'), d.notes);
     setVal(document.getElementById('mt-brief'), d.brief);
+    var inMatch = {}; Object.keys(d.lineup || {}).forEach(function (k) { if (d.lineup[k]) inMatch[d.lineup[k]] = true; }); (d.subs || []).forEach(function (x) { inMatch[x] = true; });
+    BTN_ORDER.forEach(function (pid) {
+      var row = document.getElementById('mt-pnrow-' + pid), inp = document.getElementById('mt-pn-' + pid);
+      row.hidden = !inMatch[pid]; setVal(inp, (d.playerNotes || {})[pid]);
+    });
     setVal(document.getElementById('mt-motm'), d.motm); setVal(document.getElementById('mt-cap'), d.captain); setVal(document.getElementById('mt-report'), d.report);
     document.getElementById('mt-extra').textContent = [d.motm && P[d.motm] ? 'Man of the match: ' + P[d.motm].name : '', d.captain && P[d.captain] ? 'Captain: ' + P[d.captain].name : ''].filter(Boolean).join(' \u00b7 ');
     var abox = document.getElementById('mt-assists'); abox.textContent = '';
@@ -1493,39 +1595,27 @@
     return lines.join('\n');
   }
   // Match briefs inside the Matchday brief page (coaches)
-  var PB = { sel: null, manual: false };
   function renderPB() {
     var wrap = document.getElementById('pb-wrap'); if (!wrap || !G.db) return;
     wrap.hidden = false;
     var ids = sortedMatchIds(), chips = document.getElementById('pb-chips'), card = document.getElementById('pb-card');
     chips.textContent = ''; card.textContent = '';
-    if (!ids.length) { var e = document.createElement('p'); e.className = 'muted'; e.textContent = 'No matches yet. Add one in the Matchday area.'; card.appendChild(e); return; }
-    if (!PB.manual || !PB.sel || !M.docs[PB.sel]) PB.sel = ids[0];
+    var gen = document.createElement('button'); gen.type = 'button'; gen.className = 'segbtn'; gen.textContent = 'General roles';
+    gen.setAttribute('aria-pressed', String(!MODE.id)); gen.addEventListener('click', function () { go('roles'); }); chips.appendChild(gen);
     ids.forEach(function (id) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'segbtn'; b.textContent = matchLabel(M.docs[id]);
-      b.setAttribute('aria-pressed', String(PB.sel === id));
-      b.addEventListener('click', function () { PB.sel = id; PB.manual = true; renderPB(); });
+      b.setAttribute('aria-pressed', String(MODE.id === id));
+      b.addEventListener('click', function () { go('brief-' + id); });
       chips.appendChild(b);
     });
-    var d = M.docs[PB.sel], lu = d.lineup || {};
-    var h = document.createElement('h3'); h.textContent = 'Rob Roy Blacks v ' + (d.opponent || 'opponent'); card.appendChild(h);
-    var m = document.createElement('div'); m.className = 'cap';
-    m.textContent = [fmtDue(d.date), d.venue === 'home' ? 'Home' : d.venue === 'away' ? 'Away' : ''].filter(Boolean).join(' · '); card.appendChild(m);
-    var fl = document.createElement('div'); fl.className = 'label'; fl.textContent = 'Focus'; card.appendChild(fl);
-    var f = document.createElement('p'); f.style.whiteSpace = 'pre-wrap'; f.style.margin = '0'; f.className = 'job';
-    f.textContent = d.brief || 'No brief written yet.'; if (!d.brief) f.className = 'muted'; card.appendChild(f);
-    var tl = document.createElement('div'); tl.className = 'label'; tl.textContent = 'Team (3-4-1)'; card.appendChild(tl);
-    var ul = document.createElement('ul'); ul.className = 'list';
-    SLOTS.forEach(function (sl) {
-      var li = document.createElement('li'); var b2 = document.createElement('b'); b2.textContent = sl[1] + ': ';
-      li.appendChild(b2); li.appendChild(document.createTextNode(lu[sl[0]] && P[lu[sl[0]]] ? P[lu[sl[0]]].name : '-')); ul.appendChild(li);
-    });
-    card.appendChild(ul);
-    var subs = (d.subs || []).map(function (x) { return P[x] ? P[x].name : x; });
-    if (subs.length) { var sp = document.createElement('p'); sp.style.margin = '0'; var sb = document.createElement('b'); sb.textContent = 'Subs: '; sp.appendChild(sb); sp.appendChild(document.createTextNode(subs.join(', '))); card.appendChild(sp); }
+    if (!MODE.id) { if (!ids.length) { var e = document.createElement('p'); e.className = 'muted'; e.textContent = 'No matches yet. Add one in the Matchday area.'; card.appendChild(e); } return; }
+    var d = M.docs[MODE.id], pbid = MODE.id;
+    var fl = document.createElement('div'); fl.className = 'label'; fl.textContent = 'Focus for this match'; card.appendChild(fl);
+    var f = document.createElement('p'); f.style.whiteSpace = 'pre-wrap'; f.style.margin = '0';
+    f.textContent = d.brief || 'No brief written yet. Add it on the match page.'; f.className = d.brief ? 'job' : 'muted'; card.appendChild(f);
     var act = document.createElement('div'); act.className = 'actions';
     var open = document.createElement('button'); open.type = 'button'; open.className = 'btn sm'; open.textContent = 'Open match page';
-    var pbid = PB.sel; open.addEventListener('click', function () { go('match-' + pbid); }); act.appendChild(open);
+    open.addEventListener('click', function () { go('match-' + pbid); }); act.appendChild(open);
     var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn sm'; cp.textContent = 'Copy brief for the team';
     var cs = document.createElement('span'); cs.className = 'cap'; cs.setAttribute('aria-live', 'polite');
     cp.addEventListener('click', function () {
@@ -1574,6 +1664,16 @@
       BTN_ORDER.forEach(function (pid) { var o = document.createElement('option'); o.value = pid; o.textContent = P[pid].name; sel.appendChild(o); });
     });
     bind('mt-brief', 'brief');
+    var pn = document.getElementById('mt-pnotes'); pn.textContent = '';
+    BTN_ORDER.forEach(function (pid) {
+      var row = document.createElement('div'); row.className = 'slotrow'; row.id = 'mt-pnrow-' + pid; row.hidden = true;
+      var l = document.createElement('label'); l.setAttribute('for', 'mt-pn-' + pid); l.textContent = P[pid].name; l.style.fontWeight = '600'; row.appendChild(l);
+      var inp = document.createElement('input'); inp.type = 'text'; inp.id = 'mt-pn-' + pid; inp.maxLength = 200; inp.autocomplete = 'off';
+      inp.style.cssText = 'font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%';
+      inp.addEventListener('change', function () { var o = {}; o[pid] = inp.value.trim(); mUpdate({ playerNotes: o }); });
+      row.appendChild(inp); pn.appendChild(row);
+    });
+    document.getElementById('mt-brief-open').addEventListener('click', function () { if (M.cur) go('brief-' + M.cur); });
     document.getElementById('mt-brief-copy').addEventListener('click', function () {
       var d = M.docs[M.cur]; if (!d) return;
       var text = briefText(d), st = document.getElementById('mt-brief-status');
@@ -1621,7 +1721,7 @@
     renderMatchList(); renderPB();
     db.collection('matches').onSnapshot(function (snap) {
       M.docs = {}; snap.docs.forEach(function (d) { M.docs[d.id] = d.data(); }); M.loaded = true;
-      renderMatchList(); renderMatch(); renderGPickers(); renderPB();
+      renderMatchList(); renderMatch(); renderGPickers(); applyMode();
     }, function () { document.getElementById('m-status').textContent = 'Matches are not available to you on this link.'; });
   }
 
@@ -1647,6 +1747,7 @@
     else if (sessionHashes().indexOf(h) !== -1 || h === 'training-1' || h === 'training-2') route = 'session';
     else if ((h === 'grading' || h === 'todo') && (G.db || G.denied !== null)) route = h;
     else if (/^match-/.test(h) && (G.db || G.denied !== null)) route = 'match';
+    else if (/^brief-/.test(h) && (G.db || G.denied !== null)) route = 'players';
     else if (h === 'roles' || P[h]) route = 'players';
     else if (h === 'matchday') route = 'matchday';
     if (route === 'grading' || route === 'todo') {
@@ -1660,10 +1761,11 @@
       document.getElementById('mt-denied').hidden = !!G.db;
       if (!G.db) document.getElementById('mt-denied-msg').textContent = G.denied;
     }
+    if (route === 'players') { var wantId = /^brief-/.test(h) && G.db ? h.slice(6) : null; if (wantId !== MODE.want || (wantId && !MODE.id)) { MODE.want = wantId; applyMode(); } }
     showView(route);
     if (route === 'match') renderMatch();
     if (h === 'training-2') setTimeout(function () { jumpTo(2); }, 50);
-    select(P[h] ? h : null, true);
+    select(DAT()[h] ? h : null, true);
   }
   window.addEventListener('hashchange', fromHash);
   fromHash();
