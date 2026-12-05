@@ -281,6 +281,13 @@
       <div class="cap" id="mt-extra"></div>
     </section>
     <section class="tr-card">
+      <h3>Match brief</h3>
+      <p class="cap">The focus and instructions for this match. The team comes from the Team section below.</p>
+      <label class="label" for="mt-brief">Focus and instructions</label>
+      <textarea id="mt-brief" class="note rep" aria-label="Match brief focus and instructions"></textarea>
+      <div class="actions"><button type="button" class="btn sm" id="mt-brief-copy">Copy brief for the team</button><span class="cap" id="mt-brief-status" aria-live="polite"></span></div>
+    </section>
+    <section class="tr-card">
       <h3>Details</h3>
       <div class="tform">
         <label for="mt-date">Date</label><input id="mt-date" type="date">
@@ -1433,6 +1440,7 @@
     setVal(document.getElementById('mt-date'), d.date); setVal(document.getElementById('mt-opp'), d.opponent);
     setVal(document.getElementById('mt-venue'), d.venue); setVal(document.getElementById('mt-us'), d.ourScore); setVal(document.getElementById('mt-them'), d.theirScore);
     setVal(document.getElementById('mt-notes'), d.notes);
+    setVal(document.getElementById('mt-brief'), d.brief);
     setVal(document.getElementById('mt-motm'), d.motm); setVal(document.getElementById('mt-cap'), d.captain); setVal(document.getElementById('mt-report'), d.report);
     document.getElementById('mt-extra').textContent = [d.motm && P[d.motm] ? 'Man of the match: ' + P[d.motm].name : '', d.captain && P[d.captain] ? 'Captain: ' + P[d.captain].name : ''].filter(Boolean).join(' \u00b7 ');
     var abox = document.getElementById('mt-assists'); abox.textContent = '';
@@ -1505,6 +1513,20 @@
       var sel = document.getElementById(id); sel.textContent = '';
       if (id !== 'mt-as-player') { var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Not set'; sel.appendChild(o0); }
       BTN_ORDER.forEach(function (pid) { var o = document.createElement('option'); o.value = pid; o.textContent = P[pid].name; sel.appendChild(o); });
+    });
+    bind('mt-brief', 'brief');
+    document.getElementById('mt-brief-copy').addEventListener('click', function () {
+      var d = M.docs[M.cur]; if (!d) return;
+      var lu = d.lineup || {}, lines = [];
+      lines.push('Rob Roy Blacks v ' + (d.opponent || 'opponent') + (d.date ? ', ' + fmtDue(d.date) : '') + (d.venue === 'home' ? ' (home)' : d.venue === 'away' ? ' (away)' : ''));
+      if (d.brief) { lines.push(''); lines.push('Focus'); lines.push(d.brief); }
+      lines.push(''); lines.push('Team (3-4-1)');
+      SLOTS.forEach(function (sl) { lines.push(sl[1] + ': ' + (lu[sl[0]] && P[lu[sl[0]]] ? P[lu[sl[0]]].name : '-')); });
+      var subs = (d.subs || []).map(function (x) { return P[x] ? P[x].name : x; });
+      if (subs.length) { lines.push(''); lines.push('Subs: ' + subs.join(', ')); }
+      var text = lines.join('\n'), st = document.getElementById('mt-brief-status');
+      function fb() { var ta = document.getElementById('mt-brief'); ta.focus(); ta.select(); st.textContent = 'Could not copy. The focus text is selected; copy it manually.'; }
+      try { navigator.clipboard.writeText(text).then(function () { st.textContent = 'Copied.'; }, fb); } catch (e) { fb(); }
     });
     bind('mt-motm', 'motm'); bind('mt-cap', 'captain'); bind('mt-report', 'report');
     document.getElementById('mt-as-add').addEventListener('click', function () {
