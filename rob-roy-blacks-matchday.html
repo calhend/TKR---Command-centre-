@@ -241,7 +241,7 @@
   <section class="tiles" aria-label="Matchday">
     <button type="button" class="tile" id="tile-roles">
       <h3>Matchday brief</h3>
-      <p>Every player's role, pass options and what to do when we lose the ball. Tap a name.</p>
+      <p>Every player's role, pass options and what to do when we lose the ball. Coaches also see the brief for each match.</p>
       <span class="go">Open</span>
     </button>
   </section>
@@ -359,6 +359,12 @@
     <div class="label">Matchday brief</div>
     <h2>Player roles</h2>
     <div class="meta"><span>28 Nov 2026</span><span>3-4-1</span><span>Olly central, Finlay on the right</span></div>
+  </section>
+  <section class="tr-card" id="pb-wrap" hidden>
+    <div class="label">Match briefs</div>
+    <p class="cap">One brief for each match, with its focus and team. Pick a match.</p>
+    <div class="seg" id="pb-chips" role="group" aria-label="Choose a match"></div>
+    <div id="pb-card" class="tlist"></div>
   </section>
   <section class="squad" aria-labelledby="pick">
     <div class="label" id="pick">Tap a name to show that player's brief</div>
@@ -1476,6 +1482,59 @@
     });
     renderMarksReport(M.cur);
   }
+  function briefText(d) {
+    var lu = d.lineup || {}, lines = [];
+    lines.push('Rob Roy Blacks v ' + (d.opponent || 'opponent') + (d.date ? ', ' + fmtDue(d.date) : '') + (d.venue === 'home' ? ' (home)' : d.venue === 'away' ? ' (away)' : ''));
+    if (d.brief) { lines.push(''); lines.push('Focus'); lines.push(d.brief); }
+    lines.push(''); lines.push('Team (3-4-1)');
+    SLOTS.forEach(function (sl) { lines.push(sl[1] + ': ' + (lu[sl[0]] && P[lu[sl[0]]] ? P[lu[sl[0]]].name : '-')); });
+    var subs = (d.subs || []).map(function (x) { return P[x] ? P[x].name : x; });
+    if (subs.length) { lines.push(''); lines.push('Subs: ' + subs.join(', ')); }
+    return lines.join('\n');
+  }
+  // Match briefs inside the Matchday brief page (coaches)
+  var PB = { sel: null, manual: false };
+  function renderPB() {
+    var wrap = document.getElementById('pb-wrap'); if (!wrap || !G.db) return;
+    wrap.hidden = false;
+    var ids = sortedMatchIds(), chips = document.getElementById('pb-chips'), card = document.getElementById('pb-card');
+    chips.textContent = ''; card.textContent = '';
+    if (!ids.length) { var e = document.createElement('p'); e.className = 'muted'; e.textContent = 'No matches yet. Add one in the Matchday area.'; card.appendChild(e); return; }
+    if (!PB.manual || !PB.sel || !M.docs[PB.sel]) PB.sel = ids[0];
+    ids.forEach(function (id) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'segbtn'; b.textContent = matchLabel(M.docs[id]);
+      b.setAttribute('aria-pressed', String(PB.sel === id));
+      b.addEventListener('click', function () { PB.sel = id; PB.manual = true; renderPB(); });
+      chips.appendChild(b);
+    });
+    var d = M.docs[PB.sel], lu = d.lineup || {};
+    var h = document.createElement('h3'); h.textContent = 'Rob Roy Blacks v ' + (d.opponent || 'opponent'); card.appendChild(h);
+    var m = document.createElement('div'); m.className = 'cap';
+    m.textContent = [fmtDue(d.date), d.venue === 'home' ? 'Home' : d.venue === 'away' ? 'Away' : ''].filter(Boolean).join(' · '); card.appendChild(m);
+    var fl = document.createElement('div'); fl.className = 'label'; fl.textContent = 'Focus'; card.appendChild(fl);
+    var f = document.createElement('p'); f.style.whiteSpace = 'pre-wrap'; f.style.margin = '0'; f.className = 'job';
+    f.textContent = d.brief || 'No brief written yet.'; if (!d.brief) f.className = 'muted'; card.appendChild(f);
+    var tl = document.createElement('div'); tl.className = 'label'; tl.textContent = 'Team (3-4-1)'; card.appendChild(tl);
+    var ul = document.createElement('ul'); ul.className = 'list';
+    SLOTS.forEach(function (sl) {
+      var li = document.createElement('li'); var b2 = document.createElement('b'); b2.textContent = sl[1] + ': ';
+      li.appendChild(b2); li.appendChild(document.createTextNode(lu[sl[0]] && P[lu[sl[0]]] ? P[lu[sl[0]]].name : '-')); ul.appendChild(li);
+    });
+    card.appendChild(ul);
+    var subs = (d.subs || []).map(function (x) { return P[x] ? P[x].name : x; });
+    if (subs.length) { var sp = document.createElement('p'); sp.style.margin = '0'; var sb = document.createElement('b'); sb.textContent = 'Subs: '; sp.appendChild(sb); sp.appendChild(document.createTextNode(subs.join(', '))); card.appendChild(sp); }
+    var act = document.createElement('div'); act.className = 'actions';
+    var open = document.createElement('button'); open.type = 'button'; open.className = 'btn sm'; open.textContent = 'Open match page';
+    var pbid = PB.sel; open.addEventListener('click', function () { go('match-' + pbid); }); act.appendChild(open);
+    var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn sm'; cp.textContent = 'Copy brief for the team';
+    var cs = document.createElement('span'); cs.className = 'cap'; cs.setAttribute('aria-live', 'polite');
+    cp.addEventListener('click', function () {
+      var text = briefText(M.docs[pbid]);
+      function fb() { cs.textContent = 'Could not copy on this device. Open the match page and copy from there.'; }
+      try { navigator.clipboard.writeText(text).then(function () { cs.textContent = 'Copied.'; }, fb); } catch (e2) { fb(); }
+    });
+    act.appendChild(cp); act.appendChild(cs); card.appendChild(act);
+  }
   function startMatches(db) {
     document.getElementById('m-add').hidden = false; document.getElementById('m-listcard').hidden = false;
     var td = document.getElementById('m-date'); if (!td.value) td.value = todayStr();
@@ -1517,14 +1576,7 @@
     bind('mt-brief', 'brief');
     document.getElementById('mt-brief-copy').addEventListener('click', function () {
       var d = M.docs[M.cur]; if (!d) return;
-      var lu = d.lineup || {}, lines = [];
-      lines.push('Rob Roy Blacks v ' + (d.opponent || 'opponent') + (d.date ? ', ' + fmtDue(d.date) : '') + (d.venue === 'home' ? ' (home)' : d.venue === 'away' ? ' (away)' : ''));
-      if (d.brief) { lines.push(''); lines.push('Focus'); lines.push(d.brief); }
-      lines.push(''); lines.push('Team (3-4-1)');
-      SLOTS.forEach(function (sl) { lines.push(sl[1] + ': ' + (lu[sl[0]] && P[lu[sl[0]]] ? P[lu[sl[0]]].name : '-')); });
-      var subs = (d.subs || []).map(function (x) { return P[x] ? P[x].name : x; });
-      if (subs.length) { lines.push(''); lines.push('Subs: ' + subs.join(', ')); }
-      var text = lines.join('\n'), st = document.getElementById('mt-brief-status');
+      var text = briefText(d), st = document.getElementById('mt-brief-status');
       function fb() { var ta = document.getElementById('mt-brief'); ta.focus(); ta.select(); st.textContent = 'Could not copy. The focus text is selected; copy it manually.'; }
       try { navigator.clipboard.writeText(text).then(function () { st.textContent = 'Copied.'; }, fb); } catch (e) { fb(); }
     });
@@ -1566,10 +1618,10 @@
         .then(function () { btn.disabled = false; });
     });
     M.built = true;
-    renderMatchList();
+    renderMatchList(); renderPB();
     db.collection('matches').onSnapshot(function (snap) {
       M.docs = {}; snap.docs.forEach(function (d) { M.docs[d.id] = d.data(); }); M.loaded = true;
-      renderMatchList(); renderMatch(); renderGPickers();
+      renderMatchList(); renderMatch(); renderGPickers(); renderPB();
     }, function () { document.getElementById('m-status').textContent = 'Matches are not available to you on this link.'; });
   }
 
