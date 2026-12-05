@@ -83,6 +83,23 @@
   .segbtn { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; letter-spacing: .02em; min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 2px solid var(--line); background: var(--surface); cursor: pointer; text-align: left; }
   .segbtn:hover { border-color: var(--club); }
   .segbtn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .rec { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 10px; }
+  .rec > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); display: grid; gap: 2px; }
+  .rec b { font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .rec span { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+  .rec .pts { border-color: var(--club); }
+  .rec .pts b { color: var(--club); }
+  .bars { display: grid; gap: 6px; }
+  .bar { display: grid; grid-template-columns: 4.6rem minmax(0,1fr) 2.2rem; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 6px; border-radius: 8px; cursor: pointer; font: inherit; color: inherit; min-height: 36px; }
+  .bar:hover { background: var(--chip); }
+  .bar .nm { font-weight: 600; }
+  .bar .track { height: 14px; background: var(--chip); border-radius: 7px; overflow: hidden; }
+  .bar .fill { display: block; height: 100%; background: var(--club); border-radius: 7px; }
+  .bar .val { font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; text-align: right; font-variant-numeric: tabular-nums; }
+  .bars.dim .bar:not(.on) { opacity: .45; }
+  .bar.on { background: var(--chip); outline: 2px solid var(--club); }
+  .stot { font-weight: 700; color: var(--muted); }
+  .sline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
   .tile { display: grid; gap: 8px; align-content: start; text-align: left; padding: 18px; min-height: 150px; border-radius: 14px; border: 1px solid var(--line); border-top: 6px solid var(--club); background: var(--surface); cursor: pointer; }
   .tile:hover { border-color: var(--club); box-shadow: 0 2px 12px rgba(0,0,0,.12); }
@@ -219,6 +236,7 @@
     <button type="button" class="tab" id="tab-home" aria-pressed="true">Home</button>
     <button type="button" class="tab" id="tab-players" aria-pressed="false">Matchday</button>
     <button type="button" class="tab" id="tab-training" aria-pressed="false">Training session</button>
+    <button type="button" class="tab" id="tab-season" aria-pressed="false">Season</button>
     <button type="button" class="tab" id="tab-todo" aria-pressed="false" hidden>To do</button>
     <button type="button" class="tab" id="tab-grading" aria-pressed="false" hidden>Coach marks</button>
   </div>
@@ -561,6 +579,28 @@
     <p class="cap src">Session plan: Ciaran Kelly, via <a href="https://footballdna.co.uk" target="_blank" rel="noopener">footballdna.co.uk</a>. The step-through is our own illustration of how we want to play it, not the original diagram.</p>
   </section>
 </div>
+</div>
+<div class="view" id="view-season" hidden>
+  <section class="tr-head">
+    <div class="label">Season 2026/27</div>
+    <h2>First half of the season</h2>
+    <p>Rob Roy Blacks, 13 played. Tap a name to follow one player across the tables.</p>
+  </section>
+  <section class="tr-card">
+    <h3>Team record</h3>
+    <div class="rec" id="s-rec"></div>
+  </section>
+  <section class="tr-card">
+    <div class="label">Pick a player</div>
+    <div class="btns" id="s-players"></div>
+    <div id="s-player" class="block"></div>
+  </section>
+  <section class="tr-grid">
+    <div class="tr-card"><h3>Goals</h3><div class="bars" id="s-goals"></div><div class="stot" id="s-goals-t"></div></div>
+    <div class="tr-card"><h3>Assists</h3><div class="bars" id="s-assists"></div><div class="stot" id="s-assists-t"></div></div>
+    <div class="tr-card"><h3>Man of the match</h3><div class="bars" id="s-motm"></div><div class="stot" id="s-motm-t"></div></div>
+  </section>
+  <p class="cap">Figures from the first-half team graphic. A player not listed in a table has none.</p>
 </div>
 <div class="view" id="view-todo" hidden>
   <section class="tr-card" id="t-denied" hidden>
@@ -948,12 +988,13 @@
   var SECTIONS = [
     { id: 'matchday', view: 'matchday', title: 'Matchday', desc: 'The matchday brief with every player’s role. Coaches also get each match: team, result, scorers and the coaches report.', tag: '' },
     { id: 'training', view: 'training', title: 'Training session', desc: 'Every training session, with its practices, step-through diagrams and a tally.', tag: '' },
+    { id: 'season', view: 'season', title: 'Season', desc: 'First half of 2026/27: team record, and the goals, assists and man of the match tables.', tag: '' },
     { id: 'todo', view: 'todo', title: 'To do', desc: 'Tasks for the coaches. Assign each one to Cal, Charlie or Mark and tick it off when done.', tag: 'Coaches only', coach: true },
     { id: 'grading', view: 'grading', title: 'Coach marks', desc: 'Attitude and performance marks and notes from the coaches.', tag: 'Coaches only', coach: true }
   ];
-  var tabs = { home: document.getElementById('tab-home'), players: document.getElementById('tab-players'), training: document.getElementById('tab-training'), todo: document.getElementById('tab-todo'), grading: document.getElementById('tab-grading') };
+  var tabs = { home: document.getElementById('tab-home'), players: document.getElementById('tab-players'), training: document.getElementById('tab-training'), season: document.getElementById('tab-season'), todo: document.getElementById('tab-todo'), grading: document.getElementById('tab-grading') };
   function showView(v) {
-    ['home', 'matchday', 'match', 'players', 'training', 'session', 'todo', 'grading'].forEach(function (k) {
+    ['home', 'matchday', 'match', 'players', 'training', 'session', 'season', 'todo', 'grading'].forEach(function (k) {
       document.getElementById('view-' + k).hidden = k !== v;
       if (tabs[k]) tabs[k].setAttribute('aria-pressed', String(k === v || (k === 'training' && v === 'session')));
       if (k === 'players') tabs.players.setAttribute('aria-pressed', String(v === 'matchday' || v === 'match' || v === 'players'));
@@ -966,6 +1007,7 @@
   document.getElementById('back-matchday').addEventListener('click', function () { go('matchday'); });
   document.getElementById('back-matches').addEventListener('click', function () { go('matchday'); });
   tabs.training.addEventListener('click', function () { go('training'); });
+  tabs.season.addEventListener('click', function () { go('season'); });
   tabs.todo.addEventListener('click', function () { go('todo'); });
   tabs.grading.addEventListener('click', function () { go('grading'); });
   // One entry per training session. Add a new entry (and its body in the session view) each time a session is added.
@@ -1744,6 +1786,59 @@
     }, function () { document.getElementById('m-status').textContent = 'Matches are not available to you on this link.'; });
   }
 
+  // ---- Season stats: first half of 2026/27, from the team graphic ----
+  var SEASON = {
+    played: 13, w: 6, d: 3, l: 4, pts: 21, f: 39, a: 27,
+    goals: [['theo', 22], ['cole', 7], ['roo', 3], ['jack', 2], ['zak', 2], ['tej', 1], ['harris', 1], ['finlay', 1]],
+    assists: [['harris', 6], ['cole', 5], ['jack', 5], ['roo', 4], ['zak', 3], ['theo', 3], ['finlay', 2], ['tej', 1], ['olly', 1]],
+    motm: [['theo', 5], ['zak', 3], ['harris', 1], ['joshua', 1], ['finlay', 1], ['roo', 1], ['cole', 1]]
+  };
+  var SS = { sel: null };
+  function ordinal(n) { var v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); }
+  function seasonVal(list, pid) { for (var i = 0; i < list.length; i++) if (list[i][0] === pid) return list[i][1]; return 0; }
+  function seasonRank(list, pid) { var v = seasonVal(list, pid); if (!v) return 0; var r = 1; list.forEach(function (x) { if (x[1] > v) r++; }); return r; }
+  function renderSeason() {
+    var rec = document.getElementById('s-rec'); if (!rec) return; rec.textContent = '';
+    var gd = SEASON.f - SEASON.a;
+    [['Played', SEASON.played], ['Won', SEASON.w], ['Drawn', SEASON.d], ['Lost', SEASON.l], ['Points', SEASON.pts, 'pts'], ['For', SEASON.f], ['Against', SEASON.a], ['Goal diff', (gd > 0 ? '+' : '') + gd]].forEach(function (x) {
+      var d = document.createElement('div'); if (x[2]) d.className = x[2];
+      var b = document.createElement('b'); b.textContent = x[1]; d.appendChild(b);
+      var sp = document.createElement('span'); sp.textContent = x[0]; d.appendChild(sp); rec.appendChild(d);
+    });
+    var pl = document.getElementById('s-players'); pl.textContent = '';
+    BTN_ORDER.forEach(function (pid) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'name-btn'; b.textContent = P[pid].name;
+      b.setAttribute('aria-pressed', String(SS.sel === pid));
+      b.addEventListener('click', function () { SS.sel = SS.sel === pid ? null : pid; renderSeason(); });
+      pl.appendChild(b);
+    });
+    var sum = document.getElementById('s-player'); sum.textContent = '';
+    if (SS.sel) {
+      var h = document.createElement('h3'); h.textContent = P[SS.sel].name; sum.appendChild(h);
+      var line = document.createElement('div'); line.className = 'sline';
+      [['goals', 'Goals', SEASON.goals], ['assists', 'Assists', SEASON.assists], ['motm', 'Man of the match', SEASON.motm]].forEach(function (t) {
+        var v = seasonVal(t[2], SS.sel), r = seasonRank(t[2], SS.sel);
+        var c = document.createElement('span'); c.className = 'chip'; c.textContent = t[1] + ': ' + v + (r ? ' (' + ordinal(r) + ')' : ''); line.appendChild(c);
+      });
+      sum.appendChild(line);
+    } else { var m = document.createElement('p'); m.className = 'cap'; m.textContent = 'Pick a name to highlight them in each table.'; sum.appendChild(m); }
+    [['goals', SEASON.goals], ['assists', SEASON.assists], ['motm', SEASON.motm]].forEach(function (t) {
+      var box = document.getElementById('s-' + t[0]); box.textContent = ''; box.className = 'bars' + (SS.sel ? ' dim' : '');
+      var max = t[1][0][1], total = 0;
+      t[1].forEach(function (x) {
+        total += x[1];
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'bar' + (SS.sel === x[0] ? ' on' : '');
+        b.setAttribute('aria-label', P[x[0]].name + ', ' + x[1]);
+        var nm2 = document.createElement('span'); nm2.className = 'nm'; nm2.textContent = P[x[0]].name; b.appendChild(nm2);
+        var tr = document.createElement('span'); tr.className = 'track'; var fi = document.createElement('span'); fi.className = 'fill'; fi.style.width = Math.round(x[1] / max * 100) + '%'; tr.appendChild(fi); b.appendChild(tr);
+        var v = document.createElement('span'); v.className = 'val'; v.textContent = x[1]; b.appendChild(v);
+        b.addEventListener('click', function () { SS.sel = SS.sel === x[0] ? null : x[0]; renderSeason(); });
+        box.appendChild(b);
+      });
+      document.getElementById('s-' + t[0] + '-t').textContent = 'Total: ' + total;
+    });
+  }
+
   function gDeny(msg) { G.denied = msg; }
   function initGrading() {
     if (!(window.claude && window.claude.use)) { gDeny('Coach marks are not available in this view. Open the page link in your browser, signed in to Claude.'); fromHash(); return; }
@@ -1769,6 +1864,7 @@
     else if (/^brief-/.test(h) && (G.db || G.denied !== null)) route = 'players';
     else if (h === 'roles' || P[h]) route = 'players';
     else if (h === 'matchday') route = 'matchday';
+    else if (h === 'season') route = 'season';
     if (route === 'grading' || route === 'todo') {
       var pre = route === 'grading' ? 'g' : 't';
       document.getElementById(pre + '-denied').hidden = !!G.db;
@@ -1787,6 +1883,7 @@
     select(DAT()[h] ? h : null, true);
   }
   window.addEventListener('hashchange', fromHash);
+  renderSeason();
   fromHash();
   initGrading();
 })();
